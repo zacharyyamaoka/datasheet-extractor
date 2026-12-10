@@ -10,6 +10,10 @@ REVISED 2026-12-10 (Zach): "the datasheet should be type Datasheet. and it just 
 directly fill in the Bldc motor from here. thats a later step" -- the extractor emits `datasheet = Datasheet(...)` with
 free-form keys and never a model type (BldcMotor, ...); the part's type no longer matters to it.
 
+REVISED AGAIN 2026-12-10 (Zach picked "Spec everywhere, with a typed location"): the extractor emits
+`datasheet = Datasheet(source, key=Spec(value, unit, raw="as printed", at=PageBox(...)|TextQuote(...)), ...)` — every
+value a robotparts Spec carrying its source, every location a typed source_capture selector, no Stated, no where=.
+
 FROZEN RULER: committed before the change was dispatched; the implementer must not edit it.
     PYTHONPATH=<robotparts>/python uv run --isolated --extra test pytest -q tests/acceptance
 """
@@ -71,8 +75,15 @@ def test_the_stated_form_is_a_robotparts_datasheet(tmp_path, name):
     tree = ast.parse(text)
     call = next(n.value for n in tree.body if isinstance(n, ast.Assign)
                 and any(getattr(t, "id", None) == "datasheet" for t in n.targets))
-    assert getattr(call.func, "id", None) == "Datasheet" and not call.args
+    assert getattr(call.func, "id", None) == "Datasheet"
+    assert [getattr(a, "id", None) for a in call.args] == ["source"]    # Datasheet(source, ...)
     assert all(k.arg and k.arg != "extra" for k in call.keywords)        # free-form keys, no extra= split
+    assert "Stated" not in text and "where=" not in text
+    for k in call.keywords:
+        assert getattr(k.value.func, "id", None) == "Spec", k.arg
+        at = {kw.arg: kw.value for kw in k.value.keywords}.get("at")
+        assert at is not None and getattr(at.func, "id", None) in {"PageBox", "TextQuote", "TextPosition", "Page"}, k.arg
+    assert "robotparts" in imported and "source_capture" in imported
     named = {n.id for n in ast.walk(tree) if isinstance(n, ast.Name)} | {a.name for n in ast.walk(tree)
                                                                           if isinstance(n, ast.ImportFrom) for a in n.names}
     assert not named & MODEL_TYPES, named & MODEL_TYPES
@@ -89,8 +100,9 @@ def test_the_stated_form_loads_with_robotparts_beside_its_raw_file(tmp_path, nam
     shutil.copyfile(answer["save_as"]["raw_from"], raw)
     source = load_source(py)
     assert source.file_sha256() == source.sha256
-    stated = dict(source.values)                                        # every key, free form (no extra split)
-    assert stated and all(value.anchor for value in stated.values())
+    from robotparts import Spec
+    stated = dict(source.datasheet.specs)                               # every key, free form
+    assert stated and all(isinstance(v, Spec) and v.at is not None and v.source is source for v in stated.values())
     if name.startswith("12-"):
         assert stated["peak_torque"].value == 4.8 and stated["peak_torque"].unit == "N·m"
 
