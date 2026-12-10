@@ -35,3 +35,20 @@ def test_a_metric_value_beside_its_imperial_twin_is_one_value_in_two_units():
 
 def test_a_ring_above_or_ordinal_sign_reads_as_degrees():
     assert unit_found("deg/s", "Base ± 180˚/s") and unit_found("deg/s", "180º/s") and unit_found("deg", "± 360˚")
+
+
+def test_any_min_max_key_reads_its_end_of_a_range():
+    """'20 to 235 N' (a gripper's force) gives grip_force_min 20 and grip_force_max 235, as '10-44V' gives the
+    voltages; the wrong end, or a key with no _min/_max, is still refused."""
+    from datasheet_extractor.bind import problems
+    from datasheet_extractor.fields import Field, label_pattern
+
+    def entry(key, *labels):
+        return Field(key, tuple(label_pattern(label) for label in labels), labels, ("N",), "number", False)
+    entries = (entry("grip_force_min", "grip force"), entry("grip_force_max", "grip force"),
+               entry("grip_force", "grip force"))
+    quote = "Grip force 20 to 235 N"
+    assert problems("grip_force_max", 235, "N", "", "20 to 235 N", quote, None, entries) == []
+    assert problems("grip_force_min", 20, "N", "", "20 to 235 N", quote, None, entries) == []
+    assert problems("grip_force_max", 20, "N", "", "20 to 235 N", quote, None, entries)
+    assert problems("grip_force", 235, "N", "", "20 to 235 N", quote, None, entries)

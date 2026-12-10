@@ -352,9 +352,11 @@ def _place_problem(key: str, number: Number, cell: Cell, note: str, text: str) -
             return f"in {shown!r} the {key} is the {'first' if want == 0 else 'second'} number, not {number.text}"
         return None
     if cell.kind == "range":
-        if key not in ("voltage_min", "voltage_max") or len(cell.numbers) != 2:
+        # WHY any `*_min` / `*_max` key (2026-12-10): a gripper prints its force as '20 to 235 N' and a camera its
+        # rate as '6 to 90 fps' just as a driver prints '10-44V'; the low end is the _min key, the high end the _max.
+        if not key.endswith(("_min", "_max")) or len(cell.numbers) != 2:
             return f"{shown!r} is a range, not one {key}"
-        want = 0 if key == "voltage_min" else 1
+        want = 0 if key.endswith("_min") else 1
         if index != want:
             return f"{key} is the {'low' if want == 0 else 'high'} end of {shown!r}, not {number.text}"
         return None
