@@ -44,7 +44,7 @@ at `/home/bam/markdownify`. Checking a recorded reply (below) needs none of them
 <!-- --8<-- [start:quickstart] -->
 **The way in: a source and a field list in, its robotparts source file out.** `extract_datasheet` asks the model once,
 checks every value against the source, and returns the file (`source = Source(...)` pinning the raw bytes by sha256,
-then `datasheet = Datasheet(key=Stated(value, unit, "label as printed", where=...))`). Here the model's reply is a
+then `datasheet = Datasheet(source, key=Spec(value, unit, raw="label as printed", at=PageBox(...)))`). Here the model's reply is a
 recorded one (`reply=`, a committed fixture), so it runs with no model and no network; drop `reply=` to ask the
 logged-in `claude` CLI:
 
@@ -58,7 +58,7 @@ from datasheet_extractor import extract_datasheet
 case = Path("tests/fixtures/bundles/12-full-datasheet-pdf")    # a PDF, its Markdownify bundle, a recorded reply
 result = extract_datasheet(Source.from_file(case / "source.pdf"), "fields/actuator.json", part_model="KM45-10",
                            bundle=case, reply=case / "reply.json")
-print(result.text)                                             # the source file: every value with its `where`
+print(result.text)                                             # the source file: every value with its `at=` location
 print(len(result.rows), "kept,", len(result.dropped), "dropped")
 # result.write(part_folder / "sources")                        # <name>.py beside a copy of the raw file
 ```

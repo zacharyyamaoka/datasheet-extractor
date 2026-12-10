@@ -1,7 +1,7 @@
 """How a regenerated robotparts source file is held to a golden one: `compare_datasheets(golden, regenerated)`.
 
 Both files are read statically (Python's `ast`), never imported: this package never imports robotparts, and a source
-file is data. Each `datasheet = Datasheet(key=Stated(value, unit, ...))` keyword is one key, sorted into:
+file is data. Each `datasheet = Datasheet(source, key=Spec(value, unit, ...))` keyword (or the older `Stated(...)`) is one key, sorted into:
 
 - `agree`: in both, the same value and the same unit;
 - `differ`: in both, another value or another unit;
@@ -84,7 +84,13 @@ def stated(text: str) -> dict[str, tuple]:
             named = {kw.arg: kw.value for kw in call.keywords}
             value = _literal(call.args[0] if call.args else named.get("value"))
             unit = _literal(call.args[1] if len(call.args) > 1 else named.get("unit"))
-            where = _literal(named.get("where"))
+            # WHY both: a robotparts source file locates a value with `at=PageBox(...)` since PEP 0012's second
+            # revision (2026-12-10); one written before it says `where="..."`. Both compare as the compact string.
+            if "at" in named:
+                from .sources.spec import read_selector  # WHY here: sources.spec imports this package
+                where = read_selector(named["at"]).compact()
+            else:
+                where = _literal(named.get("where"))
             out[keyword.arg] = (value, unit, where if isinstance(where, str) else None)
         return out
     return {}

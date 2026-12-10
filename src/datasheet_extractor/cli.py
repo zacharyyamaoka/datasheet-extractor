@@ -290,7 +290,7 @@ def datasheet_main(argv: list[str]) -> int:
     from .datasheet import extract_datasheet
     parser = argparse.ArgumentParser(prog="extract datasheet", description="Source in, robotparts datasheet source "
                                      "file out: one model call, the checker, then `source = Source(...)` + "
-                                     "`datasheet = Datasheet(key=Stated(...))` on stdout.")
+                                     "`datasheet = Datasheet(source, key=Spec(...))` on stdout.")
     parser.add_argument("source", type=pathlib.Path, help="a local PDF, PNG/JPEG/WebP or HTML file")
     parser.add_argument("--fields", type=pathlib.Path, required=True, help="fields.json (CONTRACT §7)")
     parser.add_argument("--part-model", help="the part number to pick in a table with one column (or row) per model")

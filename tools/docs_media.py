@@ -29,6 +29,7 @@ from matplotlib.patches import FancyBboxPatch, Rectangle  # noqa: E402
 from source_capture import parse  # noqa: E402
 
 from datasheet_extractor import fields, locate, option1  # noqa: E402
+from datasheet_extractor.sources.spec import read_selector  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 BUNDLES = ROOT / "tests" / "fixtures" / "bundles"
@@ -197,7 +198,7 @@ def option1_vs_option2() -> Path:
 
 def source_in_datasheet_out() -> Path:
     """The file `extract_datasheet` returns for the 12-full-datasheet PDF (its recorded reply), and the page with each
-    `where` it wrote drawn on it: every box is parsed back from the file's own text."""
+    `at=` it wrote drawn on it: every box is parsed back from the file's own text."""
     import ast
 
     from source_capture import Source
@@ -221,18 +222,18 @@ def source_in_datasheet_out() -> Path:
     right.set_xlim(0, 1)
     right.set_ylim(0, 1)
     right.text(0, 0.97, f"{result.name}.py", fontsize=17, weight="bold", family=MONO, va="top", color=INK)
-    right.text(0, 0.89, "datasheet = Datasheet(", fontsize=13, family=MONO, va="top", color=MUTED)
+    right.text(0, 0.89, "datasheet = Datasheet(source,", fontsize=13, family=MONO, va="top", color=MUTED)
     for index, keyword in enumerate(datasheet.keywords):
-        named = {kw.arg: ast.literal_eval(kw.value) for kw in keyword.value.keywords}
+        named = {kw.arg: kw.value for kw in keyword.value.keywords}
         args = [ast.literal_eval(arg) for arg in keyword.value.args]
         y = 0.81 - index * 0.085
         number = index + 1
         right.text(0.02, y, f"{number}", fontsize=12, weight="bold", color="white", va="top", ha="center",
                    bbox=dict(boxstyle="circle,pad=0.25", facecolor=KEPT, edgecolor="none"))
-        right.text(0.05, y, f"{keyword.arg}=Stated({args[0]!r}, {args[1]!r}"
-                   + (f", {args[2]!r}" if len(args) > 2 else "") + ", where=…)", fontsize=12, family=MONO,
-                   va="top", color=INK)
-        selector = parse(named["where"]) if "where" in named else None
+        raw = f", raw={ast.literal_eval(named['raw'])!r}" if "raw" in named else ""
+        right.text(0.05, y, f"{keyword.arg}=Spec({', '.join(repr(a) for a in args)}{raw}, at=…)", fontsize=12,
+                   family=MONO, va="top", color=INK)
+        selector = read_selector(named["at"]) if "at" in named else None
         if selector is not None and hasattr(selector, "w"):
             x, y_box, w, h = selector.x, selector.y, selector.w, selector.h      # fractions of the page
             left.add_patch(Rectangle((x * width, y_box * height), w * width, h * height, fill=False,

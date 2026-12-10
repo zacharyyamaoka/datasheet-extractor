@@ -61,10 +61,18 @@ def golden_rows(text: str) -> list[dict]:
                 call = keyword.value
                 args = [ast.literal_eval(arg) for arg in call.args]
                 named = {kw.arg: kw.value for kw in call.keywords}
+                # WHY both forms: robotparts source files are `Spec(value, unit, raw=..., at=PageBox(...))` since
+                # PEP 0012's second revision (2026-12-10); a golden written before it is `Stated(value, unit,
+                # as_written, where="...")`. Either reads as the same row, `where` as the selector's compact string.
+                where = None
+                if "at" in named:
+                    from datasheet_extractor.sources.spec import read_selector
+                    where = read_selector(named["at"]).compact()
+                elif "where" in named:
+                    where = ast.literal_eval(named["where"])
+                as_written = ast.literal_eval(named["raw"]) if "raw" in named else args[2] if len(args) > 2 else None
                 rows.append({"key": keyword.arg, "value": args[0] if args else None,
-                             "unit": args[1] if len(args) > 1 else None,
-                             "as_written": args[2] if len(args) > 2 else None,
-                             "where": ast.literal_eval(named["where"]) if "where" in named else None})
+                             "unit": args[1] if len(args) > 1 else None, "as_written": as_written, "where": where})
             return rows
     raise ValueError("no `datasheet = Datasheet(...)` in the golden")
 

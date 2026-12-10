@@ -63,7 +63,7 @@ def test_a_recorded_reply_runs_without_any_model(monkeypatch, tmp_path):
     result = extract_datasheet(Source.from_file(PDF_CASE / "source.pdf"), FIELDS, part_model="KM45-10",
                                bundle=PDF_CASE, reply=PDF_CASE / "reply.json", out=tmp_path / "run")
     assert len(result.rows) == 7 and (tmp_path / "run" / "datasheet.py").read_text() == result.text
-    assert "peak_torque=Stated(4.8, \"N·m\"" in result.text
+    assert "peak_torque=Spec(4.8, \"N·m\"" in result.text
 
 
 def test_the_cli_writes_beside_the_raw_and_refuses_to_overwrite(tmp_path):
@@ -100,3 +100,15 @@ def test_an_ocr_value_takes_the_label_beside_it_on_its_line():
 
 def test_a_short_born_digital_pdf_is_not_read_as_a_picture():
     assert not option1.outlined_pdf(BUNDLES / "01-prose-spec-pdf" / "source.pdf")
+
+
+def test_a_golden_in_the_spec_form_reads_like_the_stated_form():
+    """robotparts source files moved to `Spec(..., raw=, at=PageBox(...))` (PEP 0012, 2026-12-10); the golden
+    reader gives the same rows for either form."""
+    old = _file('    a=Stated(1, "V", "Rated Voltage", where="page=1&xywh=percent:10,10,5,2"),\n')
+    new = ("from robotparts import Spec\nfrom robotparts.datasheet import Datasheet, Source\n"
+           "from source_capture import PageBox\nsource = Source('x', kind='manufacturer')\n"
+           "datasheet = Datasheet(source,\n    a=Spec(1, \"V\", raw=\"Rated Voltage\", at=PageBox(1, .1, .1, .05, .02)),\n)\n")
+    from datasheet_extractor.compare import stated
+    assert stated(old) == stated(new) and stated(new)["a"][2] is not None
+

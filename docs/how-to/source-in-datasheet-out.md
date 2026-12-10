@@ -2,13 +2,13 @@
 
 **Goal:** point the extractor at one source (a PDF, a page image or a saved web page) and get the robotparts source
 file it states: `source = Source(...)` pinning the raw bytes by sha256, then
-`datasheet = Datasheet(key=Stated(value, unit, "label as printed", where=...))`, one keyword per value the checker
+`datasheet = Datasheet(source, key=Spec(value, unit, raw="label as printed", at=PageBox(...)))`, one keyword per value the checker
 kept.
 
 <figure markdown>
-![The file extract_datasheet returns for a fixture PDF, beside the page with each where drawn on it](../assets/source-in-datasheet-out.png)
+![The file extract_datasheet returns for a fixture PDF, beside the page with each at= drawn on it](../assets/source-in-datasheet-out.png)
 <figcaption>The real answer for <code>tests/fixtures/bundles/12-full-datasheet-pdf</code> (its recorded reply): each
-numbered <code>Stated</code> on the right, its <code>where</code> parsed back and drawn on the page on the left. Rebuilt
+numbered <code>Spec</code> on the right, its <code>at=</code> parsed back and drawn on the page on the left. Rebuilt
 by <code>tools/docs_media.py</code>.</figcaption>
 </figure>
 
@@ -58,16 +58,16 @@ words are pictures in the PDF, so it was read as its page image, by OCR. An exce
 value equal to the one a human verified:
 
 ```python
-datasheet = Datasheet(
-    nominal_voltage=Stated(36, "V", "额定电压Rated Voltage(V)", where="page=1&xywh=percent:20.06,76.33,0.95,2.28"),
-    rated_power=Stated(400, "W", "额定功率Rated Power(W)", where="page=1&xywh=percent:19.95,79.03,1.55,2.35"),
-    rated_torque=Stated(1.27, "N·m", "额定转矩Rated Torque(N.M)", where="page=1&xywh=percent:20.26,81.59,2.01,2.49"),
-    peak_torque=Stated(2.5, "N·m", "最大转矩TORQUE MAX (NM)", where="page=1&xywh=percent:20.21,84.14,1.49,2.57"),
-    rated_phase_current=Stated(14.5, "A", "额定电流Rated Current(A)", where="page=1&xywh=percent:19.69,89.25,1.95,2.71"),
-    kt=Stated(0.09, "N·m/A", "转矩系数Torque Coefficient (Nm/A)", where="page=1&xywh=percent:49.45,78.89,2.07,2.49"),
-    resistance_line_to_line=Stated(0.14, "Ω", "线电阻Line Resistant (Ω)", where="page=1&xywh=percent:49.8,81.3,2.06,2.5"),
-    back_emf_constant=Stated(5.6, "V/krpm", "线反电势常数Line Back EMF Contant (v/krpm)", where="page=1&xywh=percent:49.34,86.7,1.49,2.56"),
-    pole_pairs=Stated(5, "", "电机极对数 Pole—pairs", where="page=1&xywh=percent:20.26,94.58,0.38,2.28"),
+datasheet = Datasheet(source,
+    nominal_voltage=Spec(36, "V", raw="额定电压Rated Voltage(V)", at=PageBox(1, .2006, .7633, .0095, .0228)),
+    rated_power=Spec(400, "W", raw="额定功率Rated Power(W)", at=PageBox(1, .1995, .7903, .0155, .0235)),
+    rated_torque=Spec(1.27, "N·m", raw="额定转矩Rated Torque(N.M)", at=PageBox(1, .2026, .8159, .0201, .0249)),
+    peak_torque=Spec(2.5, "N·m", raw="最大转矩TORQUE MAX (NM)", at=PageBox(1, .2021, .8414, .0149, .0257)),
+    rated_phase_current=Spec(14.5, "A", raw="额定电流Rated Current(A)", at=PageBox(1, .1969, .8925, .0195, .0271)),
+    kt=Spec(0.09, "N·m/A", raw="转矩系数Torque Coefficient (Nm/A)", at=PageBox(1, .4945, .7889, .0207, .0249)),
+    resistance_line_to_line=Spec(0.14, "Ω", raw="线电阻Line Resistant (Ω)", at=PageBox(1, .498, .813, .0206, .025)),
+    back_emf_constant=Spec(5.6, "V/krpm", raw="线反电势常数Line Back EMF Contant (v/krpm)", at=PageBox(1, .4934, .867, .0149, .0256)),
+    pole_pairs=Spec(5, raw="电机极对数 Pole—pairs", at=PageBox(1, .2026, .9458, .0038, .0228)),
     ...
 )
 ```
