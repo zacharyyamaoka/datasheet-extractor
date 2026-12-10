@@ -28,6 +28,9 @@ The Sources app's HTTP API and state on disk: the [contract](../explanation/cont
 - `extract as-spec <source id> [--home DIR] [--product ID]` → a robot_models source file on stdout; every `where` is a
   source_capture selector (`parse()`s). Unknown id / nothing kept → exit 1 with the reason.
 - `--spec` → `"key": Spec(...)` lines, the `where` in each note.
+- `extract as-spec-run <run dir> [--url U] [--retrieved-at T] [--makers makers.toml] [--stated]` → the same text for
+  one finished `extract --out DIR` run, with no Sources-app home: each value cited to `U`, `source_kind` judged by the
+  given makers.toml (`cli.as_spec_run(...)` from Python). For a pipeline that captured the source itself.
 
 **Sources app** — `extract serve [--port 0] [--home DIR] [--products …]` → HTTP API on 127.0.0.1, prints the URL,
 state only in `--home`.
