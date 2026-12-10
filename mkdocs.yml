@@ -65,12 +65,19 @@ markdown_extensions:
       check_paths: true
 plugins:
   - search
-  # WHY (Zach, 2026-12-10: "its to small for me to see"): full screen + Alt-scroll zoom on every diagram and image.
+  # WHY (Zach, 2026-12-10: "its to small for me to see"; later: "nicer if ... it almost kind of opened a modal",
+  # "I don't really like the hold Alt option underneath. It's distracting"): images open in a lightbox modal on click
+  # (glightbox, Material's recommended stock plugin; click again to zoom, drag to pan, Esc closes); diagrams keep
+  # panzoom's full-screen button with the hint hidden. panzoom stays off images so the two never fight over a click.
   - panzoom:
       mermaid: true
-      images: true
+      images: false
       full_screen: true
-      always_show_hint: true
+      always_show_hint: false
+  - glightbox:
+      zoomable: true
+      draggable: true
+      skip_classes: [pz-ignore]   # gallery cards: a click opens the example, not a lightbox
   - gallery:
       examples_dirs: examples
       gallery_dirs: docs/gallery
