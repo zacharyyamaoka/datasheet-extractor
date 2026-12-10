@@ -34,7 +34,7 @@ except ImportError:
     # WHY a fallback onto the sibling checkout: code run from another project's environment (tests/sources_journey.py
     # runs in markdownify's) imports this package from src/ without its dependencies; source_msgs is stdlib-only, and
     # the checkout is the code uv.lock pins. SOURCE_MSGS_SRC overrides.
-    sys.path.append(os.environ.get("SOURCE_MSGS_SRC", "/home/bam/source-highlighter/packages/source_msgs/src"))
+    sys.path.append(os.environ.get("SOURCE_MSGS_SRC", "/home/bam/source_msgs/src"))
     from source_msgs import PageBox, TextPosition, TextQuote, XPath
 
 from . import ink, option1

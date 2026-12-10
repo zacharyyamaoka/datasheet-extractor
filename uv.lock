@@ -311,7 +311,7 @@ requires-dist = [
     { name = "pdfplumber", specifier = ">=0.11.10" },
     { name = "pillow", specifier = ">=12" },
     { name = "pypdfium2", specifier = ">=4" },
-    { name = "source-msgs", git = "https://github.com/zacharyyamaoka/source-highlighter?subdirectory=packages%2Fsource_msgs" },
+    { name = "source-msgs", git = "https://github.com/zacharyyamaoka/source_msgs?tag=v0.2" },
 ]
 
 [package.metadata.requires-dev]
@@ -513,5 +513,5 @@ wheels = [
 
 [[package]]
 name = "source-msgs"
-version = "0.1.0"
-source = { git = "https://github.com/zacharyyamaoka/source-highlighter?subdirectory=packages%2Fsource_msgs#0c78087d9d010be5b442af216311f57ab47010e4" }
+version = "0.2.0"
+source = { git = "https://github.com/zacharyyamaoka/source_msgs?tag=v0.2#9a9027cfaa5db2b930881bc2a75e10b604ea138a" }
