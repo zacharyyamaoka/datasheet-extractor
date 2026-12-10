@@ -1,6 +1,6 @@
 [project]
 name = "datasheet-extractor"
-version = "0.1.0"
+version = "0.2.0"
 description = "Datasheet Extractor v0: a field list in, checked values out (Markdownify CONTRACT §7)."
 readme = "README.md"
 authors = [
