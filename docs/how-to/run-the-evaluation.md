@@ -14,5 +14,8 @@ Runs go to `~/.cache/datasheet-extractor/eval/` (or `$DATASHEET_EXTRACTOR_CACHE/
 of makers' datasheets, which are mostly not redistributable. A run whose values.json exists is skipped, so a rerun only
 fills gaps; `--rejudge` re-checks stored replies with no new model calls. The full run is 340 LLM calls.
 
-Scores land in `eval/results/*.json`; the write-up is [eval/RESULTS.md](https://github.com/zacharyyamaoka/datasheet-extractor/blob/main/eval/RESULTS.md), summarised in
+![Coverage and location per option, model and format on the synthetic set](../assets/option1-vs-option2.png)
+
+Scores land in `eval/results/*.json` (the chart above is drawn from `eval/results/synthetic.json` by
+`tools/docs_media.py`); the write-up is [eval/RESULTS.md](https://github.com/zacharyyamaoka/datasheet-extractor/blob/main/eval/RESULTS.md), summarised in
 [Option 1 vs Option 2](../explanation/option1-vs-option2.md).

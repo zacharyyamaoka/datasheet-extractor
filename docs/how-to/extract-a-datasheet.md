@@ -21,6 +21,20 @@ uv run extract <source> --fields fields/actuator.json --option 1|2 [--model clau
 
 ## What you get
 
+![A datasheet page with every kept value boxed where it is printed, beside the extracted values](../assets/hero.png)
+
+The KM45-10 fixture's recorded reply, checked by today's code: seven values kept, each boxed on its words; the
+voltage range dropped because its line names no voltage field. One kept row of its values.json:
+
+```json
+{"key": "rated_torque", "value": 1.6, "unit": "N·m", "raw": "1.6 N·m",
+ "condition": "at 25 °C ambient, housing on aluminium plate",
+ "cite": {"id": "table_cell-6", "row": "Rated torque1", "column": "Value", "label": "Rated torque1", ...},
+ "grounding": [{"page": 1, "box": [0.22181, 0.22381, 0.2839, 0.22934]}],
+ "raw_grounding": [{"page": 1, "box": [0.22181, 0.21881, 0.2839, 0.23112]}],
+ "verdict": "kept", "reasons": [], "proposed": {...}}
+```
+
 - `DIR/values.json` (the [contract](../explanation/contract.md), Markdownify CONTRACT §7): every proposed value, `verdict: kept`, or `verdict: dropped`
   with the checker's reasons — never silently left out. A kept value carries `value` in the source's own unit (never
   converted), `raw` (the printed text), `grounding` (the cited cell or block) and, for Option 1, `raw_grounding`

@@ -15,6 +15,8 @@ against 72 % for the row. So the model names the cell and code names the column.
 
 ## Results (2026-10-29)
 
+![Coverage and location per option, model and format: Option 1 keeps 0.94-0.98 of the truth rows and boxes all of them on their words; Option 2 keeps 0.35-0.40 and none from a PNG](../assets/option1-vs-option2.png)
+
 **Option 1 beats Option 2 on the synthetic set at equal precision (1.0 both): coverage 0.968 vs 0.25–0.27, location
 1.0 vs 0.91–0.94.** On robotparts' real pages (R0) Option 2 reproduces robotparts slightly better (recall 0.98–1.0 vs
 0.96–0.98) — robotparts' values were made by that very Option 2 pipeline — while Option 1 adds 39–41 values robotparts

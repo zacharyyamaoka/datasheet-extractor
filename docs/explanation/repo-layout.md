@@ -12,6 +12,6 @@ at the root, `docs/` for these pages. Four folders are this package's own and st
 | [`tests/fixtures/bundles/`](https://github.com/zacharyyamaoka/datasheet-extractor/tree/main/tests/fixtures/bundles) | Markdownify bundles of synthetic datasheets (PDF, PNG, HTML) with the model reply recorded for each: the tests, the gallery and the README quick start replay them, so none needs a model or the network |
 | `src/datasheet_extractor/sources/` | the Sources app: server, jobs, store, Copy as Spec, and its framework-free web page (`web/`, vendored modules pinned in `VENDOR.json`) |
 | `reports/` | HTML reports about work done, and their builders; never docs/ |
-| `tools/` | the package standard's `package_graph.py` and the docs' decisions hook |
+| `tools/` | the package standard's `package_graph.py`, the docs' hooks (decisions, domain model) and `docs_media.py`, which redraws the figures in `docs/assets/` from the fixtures |
 
 `tests/sources_journey*.py` drive the Sources app in a headless browser; they are scripts, not part of the pytest run.

@@ -14,6 +14,19 @@ between packages, so keep it:
   and skills/ are this package's own and stay where they are (docs/explanation/repo-layout.md says what each holds).
 - **package.toml holds facts about this package only.** Built on is generated from it; Used by is generated from the
   other packages' built_on (`python3 tools/package_graph.py --write --roots ~`). Never hand-edit either table.
+- **Show, don't tell** (Zach, 2026-12-10: "A picture is worth 1000 words, wherever possible include diagrams,
+  videos, images"). Every docs page that explains something leads with a picture of it:
+  - **Home:** a hero that says at a glance what this is: a short muted looping video (or GIF) of the real thing
+    working, else an image of its output, else the system diagram (the default). Media go in docs/assets/.
+  - **explanation/system.md:** a Mermaid flowchart of the parts and how data flows between them. Hand-drawn; keep
+    it true. It is also the home hero until a video replaces it.
+  - **explanation/domain-model.md:** generated from the code (types, fields, functions as pseudocode + a block
+    diagram). Add a few lines on what the types mean; never hand-copy the types.
+  - **Gallery examples** that make something visual should show it (a figure, an image), not only print text.
+  - How-to pages: a screenshot or diagram of the result beside the steps. Every picture shows the REAL thing (a
+    captured run, real output); never a mock-up presented as the product.
+  - Here: the docs/assets/ figures drawn from the fixtures are rebuilt by `uv run --group docs python
+    tools/docs_media.py` (no model call); the Sources app screenshot is a capture of the real `extract serve`.
 - **Reports** (HTML about work done, and their builders) go in reports/, never docs/.
 
 Run: `uv run pytest -q` · docs: `uv run --group docs mkdocs serve`

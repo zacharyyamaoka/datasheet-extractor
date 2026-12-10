@@ -90,7 +90,7 @@ On a new source: `uv run extract datasheet.pdf --fields fields/actuator.json --o
 | [Tutorial](https://zacharyyamaoka.github.io/datasheet-extractor/tutorial/) | learn it by doing, simple → complex (the gallery, in order) |
 | [How-to](https://zacharyyamaoka.github.io/datasheet-extractor/how-to/) | recipes for one goal each: extract a datasheet, run the Sources app, copy as spec, write a field list, run the bridge demo, run the evaluation, use the agent skill |
 | [Reference](https://zacharyyamaoka.github.io/datasheet-extractor/reference/) | the API, generated from the code, and the CLI |
-| [Explanation](https://zacharyyamaoka.github.io/datasheet-extractor/explanation/) | why: the [contract](https://zacharyyamaoka.github.io/datasheet-extractor/explanation/contract/), Option 1 vs Option 2, where a value is printed, the release gate, the repo's folders, the [decisions](https://zacharyyamaoka.github.io/datasheet-extractor/peps/) |
+| [Explanation](https://zacharyyamaoka.github.io/datasheet-extractor/explanation/) | why: the [system](https://zacharyyamaoka.github.io/datasheet-extractor/explanation/system/) (a diagram of the parts), the [domain model](https://zacharyyamaoka.github.io/datasheet-extractor/explanation/domain-model/), the [contract](https://zacharyyamaoka.github.io/datasheet-extractor/explanation/contract/), Option 1 vs Option 2, where a value is printed, the release gate, the repo's folders, the [decisions](https://zacharyyamaoka.github.io/datasheet-extractor/peps/) |
 <!-- --8<-- [end:docs-map] -->
 
 ## Decisions

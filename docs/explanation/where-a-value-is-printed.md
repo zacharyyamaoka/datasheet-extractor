@@ -6,6 +6,8 @@ the exact text that you got that information from."
 Option 1 (and open mode) narrow a kept value from its cited cell or paragraph to the words that print its `raw`, from
 the bundle's word index (`src/datasheet_extractor/locate.py`, no model call), and values.json keeps both:
 
+![A paragraph of a datasheet: the whole cited block outlined dashed, and inside it the few words that print each value boxed](../assets/where-printed.png)
+
 - `grounding` — the cited cell or block;
 - `raw_grounding` — the words: a `{page, box}` per line, or a web page's byte range plus a text quote checked to match
   exactly one place on the saved page.
