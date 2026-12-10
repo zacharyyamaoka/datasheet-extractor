@@ -27,6 +27,7 @@ so the model still reads the table as a table.
 from __future__ import annotations
 
 import dataclasses
+import hashlib
 import html
 import json
 import pathlib
@@ -55,17 +56,96 @@ _MODEL_NAME = re.compile(r"^\d+[A-Z]{2,}\d[\w.\-/]*$")
 _DESIGNATION = re.compile(r"(?<![\w.\-/])[A-Za-z]{1,3}(?:-?[A-Za-z]{1,2})?\d[\w.\-]*")
 # A label-only block right before a value-only block ('Peak Torque' then '19.94Nm', two paragraphs): its row label.
 MAX_LABEL_BLOCK = 60
+# `Bundle.label_left_of`: two blocks are on one line when their boxes overlap vertically by half the shorter height; a
+# label ends at most LINE_SLACK past the value's left edge (OCR boxes touch) and at most MAX_LABEL_GAP before it.
+SAME_LINE = 0.5
+LINE_SLACK = 0.002
+MAX_LABEL_GAP = 0.15
+
+
+def _single_box(block: dict) -> tuple[int, list[float]] | None:
+    """(page, [x0, y0, x1, y1]) of a block grounded on exactly one box, else None."""
+    grounding = block.get("grounding") or []
+    if len(grounding) != 1 or not isinstance(grounding[0], dict):
+        return None
+    box, page = grounding[0].get("box"), grounding[0].get("page")
+    if not (isinstance(box, list) and len(box) == 4 and isinstance(page, int)):
+        return None
+    return page, box
+
+
+# A one-page PDF whose text layer holds fewer words than this prints its words as outlines (vector art: a CAD drawing
+# exported with text as curves), and is read as its page image instead (`run_markdownify`).
+SPARSE_TEXT_WORDS = 30
+RENDER_DPI = 300
+
+
+def _text_layer_words(pdf: pathlib.Path) -> tuple[int, int]:
+    """(pages, words in the text layer), by pdfinfo + pdftotext."""
+    info = subprocess.run(["pdfinfo", str(pdf)], capture_output=True, text=True, check=False).stdout
+    pages = int(re.search(r"^Pages:\s+(\d+)", info, re.M).group(1)) if re.search(r"^Pages:\s+\d+", info, re.M) else 0
+    text = subprocess.run(["pdftotext", str(pdf), "-"], capture_output=True, text=True, check=False).stdout
+    return pages, len(text.split())
+
+
+def _images(pdf: pathlib.Path) -> int:
+    """How many raster images the PDF draws (`pdfimages -list`)."""
+    listing = subprocess.run(["pdfimages", "-list", str(pdf)], capture_output=True, text=True, check=False).stdout
+    return sum(1 for line in listing.splitlines()[2:] if line.strip())
+
+
+def outlined_pdf(source: pathlib.Path) -> bool:
+    """A one-page PDF that prints its words as pictures: its text layer holds almost none (SPARSE_TEXT_WORDS) and it
+    draws raster images. WHY both: a short born-digital page (a two-line synthetic sheet) is sparse too, and its text
+    layer is its text; only a page that also draws pictures can be printing the rest of its words in them."""
+    source = pathlib.Path(source)
+    if not source.read_bytes()[:5].startswith(b"%PDF"):
+        return False
+    pages, words = _text_layer_words(source)
+    return pages == 1 and words < SPARSE_TEXT_WORDS and _images(source) > 0
+
+
+def render_page(pdf: pathlib.Path, png: pathlib.Path, dpi: int = RENDER_DPI) -> pathlib.Path:
+    """Page 1 of `pdf` as a PNG at `dpi` (`pdftoppm -singlefile`): the same 0–1 page coordinates as the PDF."""
+    png.parent.mkdir(parents=True, exist_ok=True)
+    subprocess.run(["pdftoppm", "-r", str(dpi), "-png", "-singlefile", "-f", "1", "-l", "1", str(pdf),
+                    str(png.with_suffix(""))], check=True, capture_output=True)
+    return png
+
+
+def made_from(bundle_source: dict, sha256: str) -> bool:
+    """The bundle (its source.json) was made from the bytes `sha256`: directly, or from a page image rendered from
+    them (`rendered_from`)."""
+    return bundle_source.get("sha256") == sha256 or (bundle_source.get("rendered_from") or {}).get("sha256") == sha256
 
 
 def run_markdownify(source: pathlib.Path, bundle_dir: pathlib.Path) -> tuple[float, str]:
-    """`uv run --directory /home/bam/markdownify markdownify <source> --out <bundle_dir>`: (seconds, stderr tail)."""
+    """`uv run --directory /home/bam/markdownify markdownify <source> --out <bundle_dir>`: (seconds, stderr tail).
+
+    A one-page PDF whose words are outlines (`outlined_pdf`) goes through as its page image, rendered at RENDER_DPI,
+    and the bundle's source.json says so: `rendered_from: {sha256, media_type, page, dpi}` of the PDF.
+    WHY (2026-12-10, JMC's 60ASM400 drawing): its text layer is three dimension labels; Markdownify's PDF path reads
+    the text layer only (OCR is off for a born-digital PDF), so the whole specification block was missing from the
+    bundle and Option 1 could cite nothing. Rendered, it is read like the same drawing's JPEG on the 200 W page: by
+    OCR, checked against the OCR words, with `where` in the same page percentages."""
     start = time.time()
-    run = subprocess.run(["uv", "run", "--directory", str(MARKDOWNIFY), "markdownify", str(pathlib.Path(source).resolve()),
+    source = pathlib.Path(source).resolve()
+    rendered = None
+    target = source
+    if outlined_pdf(source):
+        target = render_page(source, bundle_dir.parent / "rendered" / "page-1.png")
+        rendered = {"sha256": hashlib.sha256(source.read_bytes()).hexdigest(), "media_type": "application/pdf",
+                    "page": 1, "dpi": RENDER_DPI}
+    run = subprocess.run(["uv", "run", "--directory", str(MARKDOWNIFY), "markdownify", str(target),
                           "--out", str(bundle_dir.resolve())], capture_output=True, text=True, check=False)
     seconds = time.time() - start
     (bundle_dir.parent / "markdownify-stderr.txt").write_text(run.stderr, encoding="utf-8")
     if run.returncode != 0 or not (bundle_dir / "index.json").is_file():
         raise RuntimeError(f"markdownify failed ({run.returncode}): {run.stderr[-600:]}")
+    if rendered is not None:
+        made = json.loads((bundle_dir / "source.json").read_text(encoding="utf-8"))
+        made["rendered_from"] = rendered
+        (bundle_dir / "source.json").write_text(json.dumps(made, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     return round(seconds, 2), run.stdout.strip()
 
 
@@ -123,6 +203,69 @@ class Bundle:
         if len(text) > MAX_LABEL_BLOCK or re.search(r"\d", text) or between.strip():
             return None
         return label
+
+    def label_left_of(self, block: dict) -> dict | None:
+        """The block printed right before `block` on the same line of the page, when it is a short label with no
+        number of its own: a spec table OCR'd as loose words ('额定电压Rated Voltage(V)' and, a cell to its right,
+        '36'), where the markdown order is the OCR's reading order, not the table's.
+
+        Read off the blocks' own boxes (index.json grounding): the nearest block whose box ends left of this one's,
+        on the same page, overlapping it vertically by SAME_LINE of the shorter height, at most MAX_LABEL_GAP of the
+        page width away. Any nearer block on that line (a label or not) ends the walk, so a value never takes the
+        label of the cell before its neighbour.
+        WHY (2026-12-10, JMC's drawings): their specification block is a ruled table drawn as vector art; Markdownify
+        OCRs it into one paragraph per cell, and half the values (the right column's: inertia, resistance,
+        inductance, back-EMF) follow other cells in the markdown, so `label_before` found no label for them."""
+        own = _single_box(block)
+        if own is None:
+            return None
+        page, (x0, y0, x1, y1) = own
+        nearest, gap = None, None
+        for other in self.index["blocks"]:
+            if other is block or other["type"] not in ("paragraph", "list_item", "heading"):
+                continue
+            box = _single_box(other)
+            if box is None or box[0] != page:
+                continue
+            ox0, oy0, ox1, oy1 = box[1]
+            overlap = min(y1, oy1) - max(y0, oy0)
+            if overlap < SAME_LINE * min(y1 - y0, oy1 - oy0) or ox1 > x0 + LINE_SLACK:
+                continue
+            distance = x0 - ox1
+            if gap is None or distance < gap:
+                nearest, gap = other, distance
+        if nearest is None or gap > MAX_LABEL_GAP:
+            return None
+        text = self.printed(nearest)
+        if len(text) > MAX_LABEL_BLOCK or re.search(r"\d", text):
+            return None
+        return nearest
+
+    def page_lines(self) -> list[list[dict]]:
+        """The blocks that sit side by side on one line of a page, left to right, for every line with two or more
+        (blocks grounded on one box only; a block joins a line when its vertical middle is inside the line's first
+        block and that block's middle is inside it, so one tall block, a border letter, never chains rows together).
+        Top to bottom, page by page."""
+        placed = sorted(((box[0], (box[1][1] + box[1][3]) / 2, box[1], block) for block in self.index["blocks"]
+                         if block["type"] in ("paragraph", "list_item", "heading") and block.get("range")
+                         for box in [_single_box(block)] if box is not None), key=lambda item: (item[0], item[1]))
+        lines: list[list[tuple]] = []
+        for page, _, box, block in placed:
+            middle = (box[1] + box[3]) / 2
+            line = next((line for line in reversed(lines[-8:]) if line[0][0] == page
+                         and line[0][2][1] <= middle <= line[0][2][3]
+                         and box[1] <= (line[0][2][1] + line[0][2][3]) / 2 <= box[3]), None)
+            if line is not None:
+                line.append((page, None, box, block))
+                continue
+            lines.append([(page, None, box, block)])
+        return [[item[3] for item in sorted(line, key=lambda item: item[2][0])] for line in lines if len(line) > 1]
+
+    def labels_near(self, block: dict) -> list[dict]:
+        """The label-only blocks that may name `block`'s value: the one right before it in the markdown
+        (`label_before`), then the one right before it on its line of the page (`label_left_of`)."""
+        found = [self.label_before(block), self.label_left_of(block)]
+        return [label for n, label in enumerate(found) if label is not None and label not in found[:n]]
 
     def table_of(self, cell_id: str) -> dict | None:
         return next((block for block in self.index["blocks"]
@@ -363,7 +506,18 @@ def check_value(row: dict, fields: dict[str, Field], bundle: Bundle, part_model:
         return Verdict(key, value, unit, raw, condition, cite, grounding, reasons, row)
     if field.is_text:
         if not label_found(field, own) and not label_found(field, plain(raw)):
-            reasons.append(f"{block_id}'s text carries none of {key!r}'s labels")
+            # WHY the label-only block before it too (2026-12-10, JMC's 17-bit drawing: 'Insulation Class' then 'F',
+            # two cells of one row): a name is bound to its label the way a number is (`labels_near`), never by
+            # the model's say-so alone.
+            label = next((near for near in bundle.labels_near(block) if label_found(field, bundle.printed(near))),
+                         None)
+            if label is None:
+                reasons.append(f"{block_id}'s text carries none of {key!r}'s labels, nor does a label-only block "
+                               "right before it (in the text or on its line)")
+            else:
+                cite["label_id"] = label["id"]
+                cite["row"] = bundle.printed(label)
+                grounding = (label.get("grounding") or []) + grounding
         return Verdict(key, value, unit, raw, condition, cite, grounding, reasons, row)
     if block["type"] == "table_cell":
         table = bundle.table_of(block_id)
@@ -420,13 +574,14 @@ def check_value(row: dict, fields: dict[str, Field], bundle: Bundle, part_model:
         return Verdict(key, value, unit, raw, condition, cite, grounding, reasons, row)
     # A prose block: robotparts' binding rule on the block's own text.
     if not label_found(field, own):
-        label = bundle.label_before(block)
         # WHY: a spec sheet laid out as label and value in two blocks ('Peak Torque', then '19.94Nm', as DEEP
-        # Robotics' page prints it) is a definition list; its label is the label-only block right before it. The
-        # pair is read as one text, so the binding rule still holds (no other number between them).
-        if label is None or not label_found(field, bundle.printed(label)):
+        # Robotics' page prints it) is a definition list; its label is the label-only block right before it, in the
+        # markdown or on its line of the page (an OCR'd table: `Bundle.label_left_of`). The pair is read as one
+        # text, so the binding rule still holds (no other number between them).
+        label = next((near for near in bundle.labels_near(block) if label_found(field, bundle.printed(near))), None)
+        if label is None:
             reasons.append(f"{block_id}'s text carries none of {key!r}'s labels, nor does a label-only block "
-                           "right before it")
+                           "right before it (in the text or on its line)")
             return Verdict(key, value, unit, raw, condition, cite, grounding, reasons, row)
         cite["label_id"] = label["id"]
         cite["row"] = bundle.printed(label)
@@ -523,6 +678,18 @@ def build_prompt(bundle: Bundle, fields: tuple[Field, ...], part_model: str | No
              "# The keys (give only those the text states, in the unit labels listed)"]
     lines += fields_prompt(fields)
     lines += ["", "# The datasheet (markdown; ⟦id⟧ starts each block and table cell)", "", bundle.tagged()]
+    from . import locate                          # WHY here: locate reads Bundle, so it imports this module
+    if locate.ocr(bundle):
+        # WHY (2026-12-10, JMC's drawings): an OCR'd page's markdown follows OCR's reading order, so a ruled table's
+        # right column comes out as all its labels, then all its values ('Line Resistant (Ω)', 'Line Inductance
+        # (mh)', …, '0.4', '0.7', '5.5'), and the model rightly left them out as unattributable. The page's own lines
+        # say which value stands beside which label; the checker reads the same lines (`Bundle.label_left_of`).
+        rows = bundle.page_lines()
+        if rows:
+            lines += ["", "# The page's lines (the page was OCR'd, so the markdown above follows OCR's reading order; "
+                      "these are the blocks that sit side by side on one line of the page, left to right)", ""]
+            lines += ["- " + " │ ".join(f"{TAG_OPEN}{block['id']}{TAG_CLOSE} {bundle.printed(block)}" for block in row)
+                      for row in rows]
     return "\n".join(lines) + "\n"
 
 

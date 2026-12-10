@@ -1,0 +1,11 @@
+{
+ "sha256": "129d4342ee159e5bb867bc6133daeb8ac8e8a3f16e0915adc040b1d8a524048f",
+ "bytes": 700806,
+ "media_type": "image/png",
+ "rendered_from": {
+  "sha256": "83db7ca2506d91351de585b1104b2a5da586b7a5dc056a3f2e29d6654b8b583d",
+  "media_type": "application/pdf",
+  "page": 1,
+  "dpi": 300
+ }
+}

@@ -32,13 +32,35 @@ from . import llm, option1, option2
 from .values import document, source_record
 
 
-def extract(source: pathlib.Path, fields_path: pathlib.Path, option: int, backend: str, part_model: str | None,
-            out: pathlib.Path, llm_model: str | None = None, bundle: pathlib.Path | None = None) -> dict:
-    """One source, one option, one model call. `bundle` (Option 1): a Markdownify bundle already made from this
-    very source, reused instead of running markdownify again (its sha256 must match)."""
+def _ask(reply: dict | None, backend: str, system_prompt: str, prompt: str, schema: dict, run_dir: pathlib.Path,
+         llm_model: str | None, images: list | None = None) -> llm.LlmResult:
+    """The model call, or, given a recorded `reply`, that reply in its place (no call; the prompt is still written
+    to run_dir so the run shows what the model would have read)."""
+    if reply is None:
+        return llm.extract(backend, system_prompt, prompt, schema, run_dir, llm_model, images)
+    run_dir.mkdir(parents=True, exist_ok=True)
+    (run_dir / "prompt.txt").write_text(prompt, encoding="utf-8")
+    (run_dir / "output.json").write_text(json.dumps(reply, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return llm.LlmResult(backend, None, reply, None, run_dir, None, 0.0)
+
+
+def extract(source: pathlib.Path, fields_path, option: int, backend: str, part_model: str | None,
+            out: pathlib.Path, llm_model: str | None = None, bundle: pathlib.Path | None = None,
+            reply: dict | None = None) -> dict:
+    """One source, one option, one model call (none when a recorded `reply` is given: it is checked in the model's
+    place). `bundle` (Option 1): a Markdownify bundle already made from this
+    very source, reused instead of running markdownify again (its sha256 must match). `fields_path`: a fields.json
+    path, or fields already loaded (`fields.load`), which are then written to DIR/fields.json so the run stays
+    self-contained (`rejudge` reads them back from there)."""
     start = time.time()
     out.mkdir(parents=True, exist_ok=True)
-    fields = fields_module.load(fields_path)
+    if isinstance(fields_path, (str, pathlib.PurePath)):
+        fields = fields_module.load(pathlib.Path(fields_path))
+    else:
+        fields = tuple(fields_path)
+        fields_path = out / "fields.json"
+        fields_path.write_text(json.dumps(fields_module.dump(fields), ensure_ascii=False, indent=2) + "\n",
+                               encoding="utf-8")
     record = source_record(source)
     media_type = option2.media_type_of(source)
     run = {"source": str(source), "media_type": media_type, "option": option, "backend": backend,
@@ -46,7 +68,7 @@ def extract(source: pathlib.Path, fields_path: pathlib.Path, option: int, backen
     if option == 1:
         if bundle is not None:
             made = json.loads((bundle / "source.json").read_text(encoding="utf-8"))
-            if made.get("sha256") != record["sha256"]:
+            if not option1.made_from(made, record["sha256"]):
                 raise ValueError(f"{bundle} was made from {made.get('sha256')}, not this source ({record['sha256']})")
             run["bundle"] = str(bundle)
             bundle_dir = bundle
@@ -55,9 +77,9 @@ def extract(source: pathlib.Path, fields_path: pathlib.Path, option: int, backen
             run["markdownify_seconds"], run["markdownify"] = option1.run_markdownify(source, bundle_dir)
         bundle = option1.Bundle.load(bundle_dir)
         prompt = option1.build_prompt(bundle, fields, part_model)
-        result = llm.extract(backend, option1.SYSTEM_PROMPT, prompt, option1.output_schema(fields), out / "llm",
-                             llm_model)
-        run["llm_calls"] += 1
+        result = _ask(reply, backend, option1.SYSTEM_PROMPT, prompt, option1.output_schema(fields), out / "llm",
+                      llm_model)
+        run["llm_calls"] += reply is None
         verdicts, part = option1.judge(result.output, fields, bundle, part_model)
         pipeline = "option1"
     elif option == 2:
@@ -69,9 +91,9 @@ def extract(source: pathlib.Path, fields_path: pathlib.Path, option: int, backen
         else:
             images, page_text = [source.resolve()], None
         prompt = option2.build_prompt(fields, part_model, page_text, len(images))
-        result = llm.extract(backend, option2.SYSTEM_PROMPT, prompt, option2.output_schema(fields, bool(images)),
-                             out / "llm", llm_model, images)
-        run["llm_calls"] += 1
+        result = _ask(reply, backend, option2.SYSTEM_PROMPT, prompt, option2.output_schema(fields, bool(images)),
+                      out / "llm", llm_model, images)
+        run["llm_calls"] += reply is None
         verdicts, part = option2.judge(result.output, fields, checked, part_model)
         pipeline = "option2"
     else:
@@ -184,6 +206,16 @@ def as_spec_run(out: pathlib.Path, url: str | None, form: str = "spec", retrieve
     WHY (2026-12-10, robot_part_maker's write stage): a pipeline extracts a source it captured itself and wants the
     paste-ready text for that run, cited to the URL it fetched; the app's state folder would be a second copy of the
     same run. `makers_path` judges `source_kind` against a given makers.toml (a scratch robotparts tree)."""
+    answer = run_text(out, url, form, retrieved_at, makers_path)
+    return {"text": answer["text"], "count": answer["count"], "form": answer["form"]}
+
+
+def run_text(out: pathlib.Path, url: str | None, form: str = "spec", retrieved_at: str | None = None,
+             makers_path: pathlib.Path | None = None, *, name: str | None = None, extension: str | None = None,
+             empty: bool = False) -> dict:
+    """`as_spec_run`'s work, shared with `extract_datasheet` (datasheet.py): {text, count, form, rows, dropped, name,
+    media_type, part}. `name` / `extension` name the source file pair (`<name>.py` beside `<name><extension>`);
+    `empty` gives a source file with an empty `Datasheet()` when nothing is kept (else the text is "")."""
     from .sources import effective as effective_module
     from .sources import spec as spec_module
     from . import locate
@@ -192,6 +224,7 @@ def as_spec_run(out: pathlib.Path, url: str | None, form: str = "spec", retrieve
     values = json.loads((out / "values.json").read_text(encoding="utf-8"))
     record = effective_module.effective(values, None, None)
     rows = spec_module.kept_rows(record)
+    dropped = [row for row in values.get("values") or [] if row.get("verdict") == "dropped"]
     made = values.get("source") or {}
     loaded = None
     bundle = out / "bundle" if (out / "bundle").is_dir() else None
@@ -212,17 +245,20 @@ def as_spec_run(out: pathlib.Path, url: str | None, form: str = "spec", retrieve
     media = made.get("media_type") or run_media or ""
     part = values.get("part") or {}
     manufacturer = (part.get("manufacturer") or {}).get("value")
+    model = (part.get("model") or {}).get("value")
     makers = spec_module.load_makers(makers_path) if makers_path is not None else None
+    name = name or spec_module.file_name(url, manufacturer, media)
     if form == "spec":
         text = spec_module.as_spec(rows, source_url=url, sha256=made.get("sha256"), retrieved_at=retrieved_at,
                                    manufacturer=manufacturer, paged=media == "application/pdf"
                                    or media.startswith("image/"), texts=texts, makers=makers, wheres=wheres)
     else:
         text = spec_module.as_stated(rows, source_url=url, sha256=made.get("sha256"), retrieved_at=retrieved_at,
-                                     manufacturer=manufacturer, model=(part.get("model") or {}).get("value"),
-                                     media_type=media, wheres=wheres, extractor=values.get("extractor"),
-                                     makers=makers)
-    return {"text": text, "count": len(rows), "form": form}
+                                     manufacturer=manufacturer, model=model, media_type=media, name=name,
+                                     extension=extension, wheres=wheres, extractor=values.get("extractor"),
+                                     makers=makers, empty=empty)
+    return {"text": text, "count": len(rows), "form": form, "rows": rows, "dropped": dropped, "name": name,
+            "media_type": media, "part": {"manufacturer": manufacturer, "model": model}}
 
 
 def as_spec_run_main(argv: list[str]) -> int:
@@ -245,8 +281,54 @@ def as_spec_run_main(argv: list[str]) -> int:
     return 0
 
 
+def datasheet_main(argv: list[str]) -> int:
+    """`extract datasheet <file> --fields F [--part-model M] [--option 1|2] [--bundle DIR] [--write DIR]`: the
+    robotparts source file for one source on stdout (`extract_datasheet`, datasheet.py). `--write DIR` also writes it
+    as DIR/<name>.py beside a copy of the raw file, refusing (exit 1, nothing written) when either is there."""
+    from source_capture import Source
+
+    from .datasheet import extract_datasheet
+    parser = argparse.ArgumentParser(prog="extract datasheet", description="Source in, robotparts datasheet source "
+                                     "file out: one model call, the checker, then `source = Source(...)` + "
+                                     "`datasheet = Datasheet(key=Stated(...))` on stdout.")
+    parser.add_argument("source", type=pathlib.Path, help="a local PDF, PNG/JPEG/WebP or HTML file")
+    parser.add_argument("--fields", type=pathlib.Path, required=True, help="fields.json (CONTRACT §7)")
+    parser.add_argument("--part-model", help="the part number to pick in a table with one column (or row) per model")
+    parser.add_argument("--option", type=int, choices=(1, 2), help="1: Markdownify bundle + cited ids; 2: single "
+                        "shot on the raw source (default: chosen from the source's type)")
+    parser.add_argument("--bundle", type=pathlib.Path, help="Option 1: a Markdownify bundle of these very bytes")
+    parser.add_argument("--model", choices=("claude", "codex"), default="claude", help="which logged-in CLI")
+    parser.add_argument("--llm-model", help="override the CLI's model")
+    parser.add_argument("--url", help="the URL the file was fetched from (the Source's origin: url= and read_on=)")
+    parser.add_argument("--out", type=pathlib.Path, help="keep the run (values.json, run.json, llm/) in this folder")
+    parser.add_argument("--write", type=pathlib.Path, metavar="DIR", help="also write DIR/<name>.py beside a copy of "
+                        "the raw file; refuses when either exists")
+    arguments = parser.parse_args(argv)
+    try:
+        source = Source.from_file(arguments.source, origin=arguments.url)
+        result = extract_datasheet(source, arguments.fields, part_model=arguments.part_model, option=arguments.option,
+                                   bundle=arguments.bundle, model=arguments.model, out=arguments.out,
+                                   llm_model=arguments.llm_model)
+    except (OSError, ValueError, RuntimeError) as error:
+        print(f"extract datasheet: {error}", file=sys.stderr)
+        return 1
+    sys.stdout.write(result.text)
+    print(f"extract datasheet: {len(result.rows)} kept, {len(result.dropped)} dropped (Option {result.option}); "
+          f"save as {result.name}.py beside {result.name}{result.extension}", file=sys.stderr)
+    if arguments.write is not None:
+        try:
+            written = result.write(arguments.write)
+        except FileExistsError as error:
+            print(f"extract datasheet: {error}", file=sys.stderr)
+            return 1
+        print(f"extract datasheet: wrote {written}", file=sys.stderr)
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
+    if argv and argv[0] == "datasheet":
+        return datasheet_main(argv[1:])
     if argv and argv[0] == "as-spec-run":
         return as_spec_run_main(argv[1:])
     if argv and argv[0] == "serve":
@@ -272,9 +354,6 @@ def main(argv: list[str] | None = None) -> int:
     return 0 if run["llm_error"] is None else 1
 
 
-if __name__ == "__main__":
-    sys.exit(main())
-
 
 def rejudge(out: pathlib.Path) -> dict:
     """Re-run the checker on a finished run's stored model reply (DIR/llm/output.json): no new LLM call. WHY: a
@@ -299,3 +378,7 @@ def rejudge(out: pathlib.Path) -> dict:
     run.update({"proposed": len(verdicts), "kept": kept, "dropped": len(verdicts) - kept, "rejudged": True})
     (out / "run.json").write_text(json.dumps(run, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return run
+
+
+if __name__ == "__main__":
+    sys.exit(main())

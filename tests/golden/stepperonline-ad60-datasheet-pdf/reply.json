@@ -1,0 +1,224 @@
+{
+ "part": {
+  "manufacturer": {
+   "value": "STEPPERONLINE",
+   "quote": "STEPPERONLINE"
+  },
+  "model": {
+   "value": "AD60-G10-D14",
+   "quote": "AD60-G10-D14"
+  }
+ },
+ "values": [
+  {
+   "key": "gear_ratio",
+   "value": "10",
+   "unit": ":1",
+   "raw": "10",
+   "quote": "GEAR RATIO 10",
+   "condition": "",
+   "page": 1,
+   "box": [
+    0.4,
+    0.612,
+    0.423,
+    0.63
+   ]
+  },
+  {
+   "key": "efficiency",
+   "value": "97",
+   "unit": "%",
+   "raw": "97%",
+   "quote": "EFFICIENCY 97%",
+   "condition": "",
+   "page": 1,
+   "box": [
+    0.397,
+    0.638,
+    0.426,
+    0.656
+   ]
+  },
+  {
+   "key": "backlash",
+   "value": "3",
+   "unit": "arcmin",
+   "raw": "3",
+   "quote": "BACKLASH@NO-LOAD(arcmin) 3",
+   "condition": "no load",
+   "page": 1,
+   "box": [
+    0.406,
+    0.663,
+    0.417,
+    0.681
+   ]
+  },
+  {
+   "key": "peak_torque",
+   "value": "18.00",
+   "unit": "N·m",
+   "raw": "18.00",
+   "quote": "MAX.PERMISSIBLE TORQUE(Nm)[Ib-in] 18.00[159.31]",
+   "condition": "",
+   "page": 1,
+   "box": [
+    0.375,
+    0.688,
+    0.405,
+    0.706
+   ]
+  },
+  {
+   "key": "momentary_permissible_torque",
+   "value": "80.00",
+   "unit": "N·m",
+   "raw": "80.00",
+   "quote": "MOMENT PERMISSIBLE TORQUE(Nm)[Ib-in] 80.00[708.06]",
+   "condition": "",
+   "page": 1,
+   "box": [
+    0.375,
+    0.714,
+    0.405,
+    0.732
+   ]
+  },
+  {
+   "key": "max_axial_load",
+   "value": "1050",
+   "unit": "N",
+   "raw": "1050",
+   "quote": "SHAFT MAXIMUM AXIAL LOAD(N) 1050",
+   "condition": "",
+   "page": 1,
+   "box": [
+    0.398,
+    0.739,
+    0.424,
+    0.757
+   ]
+  },
+  {
+   "key": "max_bending_moment",
+   "value": "125",
+   "unit": "N",
+   "raw": "125",
+   "quote": "MAX BENDING MOMENT(N) 125",
+   "condition": "",
+   "page": 1,
+   "box": [
+    0.401,
+    0.764,
+    0.421,
+    0.782
+   ]
+  },
+  {
+   "key": "max_motor_shaft_length",
+   "value": "30",
+   "unit": "mm",
+   "raw": "30MAX",
+   "quote": "GEARBOX MATCHING MOTOR'S INPUT SHAFT LENGTH (mm) 30MAX",
+   "condition": "upper bound (max)",
+   "page": 1,
+   "box": [
+    0.393,
+    0.79,
+    0.43,
+    0.808
+   ]
+  },
+  {
+   "key": "rated_input_speed",
+   "value": "3000",
+   "unit": "rpm",
+   "raw": "3000",
+   "quote": "RATED INPUT SPEED(RPM) 3000",
+   "condition": "",
+   "page": 1,
+   "box": [
+    0.398,
+    0.816,
+    0.424,
+    0.834
+   ]
+  },
+  {
+   "key": "max_input_speed",
+   "value": "6000",
+   "unit": "rpm",
+   "raw": "6000",
+   "quote": "MAX. INPUT SPEED(RPM) 6000",
+   "condition": "",
+   "page": 1,
+   "box": [
+    0.398,
+    0.842,
+    0.424,
+    0.86
+   ]
+  },
+  {
+   "key": "mass",
+   "value": "1.4",
+   "unit": "kg",
+   "raw": "1.4",
+   "quote": "WEIGHT(KG) 1.4",
+   "condition": "",
+   "page": 1,
+   "box": [
+    0.402,
+    0.867,
+    0.42,
+    0.885
+   ]
+  },
+  {
+   "key": "ip_rating",
+   "value": "ip65",
+   "unit": "",
+   "raw": "IP65",
+   "quote": "WATERPROOF RATING IP65",
+   "condition": "",
+   "page": 1,
+   "box": [
+    0.397,
+    0.893,
+    0.426,
+    0.911
+   ]
+  },
+  {
+   "key": "life",
+   "value": "20000",
+   "unit": "h",
+   "raw": "20000",
+   "quote": "LIFE(h) 20000",
+   "condition": "",
+   "page": 1,
+   "box": [
+    0.395,
+    0.918,
+    0.428,
+    0.936
+   ]
+  },
+  {
+   "key": "operating_temperature",
+   "value": "-10~+90",
+   "unit": "°C",
+   "raw": "-10°C~+90°C",
+   "quote": "WORKING TEMPERATURE -10°C~+90°C[14°F~194°F]",
+   "condition": "",
+   "page": 1,
+   "box": [
+    0.352,
+    0.943,
+    0.42,
+    0.961
+   ]
+  }
+ ]
+}

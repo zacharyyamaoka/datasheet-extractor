@@ -1,0 +1,472 @@
+[
+  {
+    "key": "nominal_voltage",
+    "labels": [
+      "额定电压Rated Voltage(V)",
+      "额定电压Rated Voltage",
+      "额定电压",
+      "Rated Voltage",
+      "rated voltage",
+      "nominal voltage",
+      "standard voltage",
+      "standard operating voltage",
+      "standard. voltage",
+      "standard. operating voltage",
+      "std voltage",
+      "std operating voltage",
+      "std. voltage",
+      "std. operating voltage",
+      "标称电压"
+    ],
+    "units": [
+      "V"
+    ],
+    "kind": "number",
+    "per_model": true,
+    "guidance": "the rated (nominal) supply voltage",
+    "definition": "Nominal supply voltage."
+  },
+  {
+    "key": "rated_power",
+    "labels": [
+      "额定功率Rated Power(W)",
+      "额定功率Rated Power",
+      "额定功率",
+      "Rated Power",
+      "rated power",
+      "rated output power",
+      "nominal power"
+    ],
+    "units": [
+      "W"
+    ],
+    "kind": "number",
+    "per_model": true,
+    "guidance": "the rated (continuous) output power",
+    "definition": "Continuous output power: electrical for a PSU, mechanical (rated torque x rated speed) for an actuator."
+  },
+  {
+    "key": "rated_torque",
+    "labels": [
+      "额定转矩Rated Torque(N.M)",
+      "额定转矩Rated Torque",
+      "额定转矩",
+      "Rated Torque",
+      "rated torque",
+      "nominal torque",
+      "continuous torque",
+      "额定扭矩"
+    ],
+    "units": [
+      "N·m",
+      "mN·m"
+    ],
+    "kind": "number",
+    "per_model": true,
+    "guidance": "the rated (continuous, nominal) torque at the OUTPUT, after its own gearbox",
+    "definition": "Continuous (rated) torque at the part's OUTPUT, after the part's own reduction if it has one. A consumer never multiplies it by gear_ratio."
+  },
+  {
+    "key": "peak_torque",
+    "labels": [
+      "最大转矩TORQUE MAX (NM)",
+      "最大转矩TORQUE MAX",
+      "最大转矩",
+      "TORQUE MAX",
+      "peak torque",
+      "max torque",
+      "maximum torque",
+      "max. torque",
+      "stall torque",
+      "locked rotor torque",
+      "instantaneous torque",
+      "峰值扭矩",
+      "峰值转矩",
+      "最大扭矩",
+      "堵转扭矩",
+      "堵转转矩"
+    ],
+    "units": [
+      "N·m",
+      "mN·m"
+    ],
+    "kind": "number",
+    "per_model": true,
+    "guidance": "the peak (maximum, stall) torque at the OUTPUT of this part, after its own gearbox",
+    "definition": "Peak (stall) torque at the part's OUTPUT, after the part's own reduction if it has one. On drivetrain geared or direct_drive it is the joint's max effort as is: never multiply it by gear_ratio. On drivetrain motor it is the bare motor's shaft torque, which a separate gearbox multiplies."
+  },
+  {
+    "key": "rated_speed",
+    "labels": [
+      "额定转速Rated Speed (RPM)",
+      "额定转速Rated Speed",
+      "额定转速",
+      "Rated Speed",
+      "rated speed",
+      "rated rpm",
+      "nominal speed"
+    ],
+    "units": [
+      "rpm",
+      "rad/s",
+      "deg/s"
+    ],
+    "kind": "number",
+    "per_model": true,
+    "guidance": "the speed at rated torque, at the OUTPUT",
+    "definition": "Speed at rated torque, at the part's OUTPUT."
+  },
+  {
+    "key": "max_output_speed",
+    "labels": [
+      "最大转速Max.speed (RPM)",
+      "最大转速Max.speed",
+      "最大转速",
+      "Max.speed",
+      "no load speed",
+      "max speed",
+      "maximum speed",
+      "max. speed",
+      "peak speed",
+      "no load rpm",
+      "空载转速"
+    ],
+    "units": [
+      "rpm",
+      "rad/s",
+      "deg/s"
+    ],
+    "kind": "number",
+    "per_model": true,
+    "guidance": "the no-load (maximum) speed at the OUTPUT; skip a value the source gives at the motor before the gearbox",
+    "definition": "No-load (maximum) speed at the part's OUTPUT. On drivetrain geared or direct_drive it is the joint's max velocity (robot.json max_velocity_rad_s after conversion to rad/s)."
+  },
+  {
+    "key": "rated_phase_current",
+    "labels": [
+      "额定电流Rated Current(A)",
+      "额定电流Rated Current",
+      "额定电流",
+      "Rated Current"
+    ],
+    "units": [
+      "A"
+    ],
+    "kind": "number",
+    "per_model": true,
+    "guidance": "the part's rated phase current"
+  },
+  {
+    "key": "rotor_inertia",
+    "labels": [
+      "转子惯量Rotate Interia(kg.m²)",
+      "转子惯量Rotate Interia",
+      "转子惯量",
+      "Rotate Interia",
+      "rotor inertia",
+      "inertia",
+      "转动惯量"
+    ],
+    "units": [
+      "kg·cm²",
+      "kg·m²",
+      "kg·mm²",
+      "g·cm²",
+      "g·mm²"
+    ],
+    "kind": "number",
+    "per_model": true,
+    "guidance": "the rotor's moment of inertia on the INPUT (motor) side, as the datasheet quotes it; skip an output-side inertia",
+    "definition": "Moment of inertia of the motor's rotor about its own axis, on the INPUT side, as datasheets quote it. A consumer reflects it to the output: armature = gear_ratio^2 x (rotor_inertia + gearbox_input_inertia). Read as output-side it is off by gear_ratio^2 (100x on a 10:1)."
+  },
+  {
+    "key": "pole_pairs",
+    "labels": [
+      "电机极数 Pole-pairs",
+      "电机极数",
+      "Pole-pairs",
+      "pole pair",
+      "pole pairs",
+      "pole-pair",
+      "pole-pairs",
+      "pair of poles",
+      "pairs of poles",
+      "极对数"
+    ],
+    "units": [
+      ""
+    ],
+    "kind": "number",
+    "per_model": true,
+    "integer": true,
+    "guidance": "the number of magnetic pole PAIRS, only where the source says pole pairs (never a pole count)",
+    "definition": "Number of magnetic pole pairs of the motor."
+  },
+  {
+    "key": "kt",
+    "labels": [
+      "转矩系数Torque Coefficient (Nm/A)",
+      "转矩系数Torque Coefficient",
+      "转矩系数",
+      "Torque Coefficient"
+    ],
+    "units": [
+      "N·m/A"
+    ],
+    "kind": "number",
+    "per_model": true,
+    "guidance": "the part's kt"
+  },
+  {
+    "key": "resistance_line_to_line",
+    "labels": [
+      "线电阻Line Resistant (Ω)",
+      "线电阻Line Resistant",
+      "线电阻",
+      "Line Resistant",
+      "phase to phase resistance",
+      "line to line resistance",
+      "inter phase resistance",
+      "相间电阻"
+    ],
+    "units": [
+      "Ω",
+      "mΩ"
+    ],
+    "kind": "number",
+    "per_model": true,
+    "guidance": "the winding resistance between two motor leads, only where the source says phase-to-phase or line-to-line",
+    "definition": "Winding resistance measured between two motor leads (line to line); for a wye winding, twice the phase resistance."
+  },
+  {
+    "key": "inductance_line_to_line",
+    "labels": [
+      "线电感Line Inductance (mh)",
+      "线电感Line Inductance",
+      "线电感",
+      "Line Inductance"
+    ],
+    "units": [
+      "mH"
+    ],
+    "kind": "number",
+    "per_model": true,
+    "guidance": "the part's inductance line to line"
+  },
+  {
+    "key": "back_emf_constant",
+    "labels": [
+      "线反电势常数Line Back EMF Contant (v/krpm)",
+      "线反电势常数Line Back EMF Contant",
+      "线反电势常数",
+      "Line Back EMF Contant"
+    ],
+    "units": [
+      "V/krpm"
+    ],
+    "kind": "number",
+    "per_model": true,
+    "guidance": "the part's back emf constant"
+  },
+  {
+    "key": "flange_size",
+    "labels": [],
+    "units": [
+      "mm"
+    ],
+    "kind": "number",
+    "per_model": true,
+    "guidance": "the part's flange size"
+  },
+  {
+    "key": "body_length",
+    "labels": [],
+    "units": [
+      "mm"
+    ],
+    "kind": "number",
+    "per_model": true,
+    "guidance": "the part's body length"
+  },
+  {
+    "key": "shaft_diameter",
+    "labels": [],
+    "units": [
+      "mm"
+    ],
+    "kind": "number",
+    "per_model": true,
+    "guidance": "the part's shaft diameter",
+    "marks": [
+      "(?:Φ|φ|Ф|ф|⌀|Ø|ø)"
+    ]
+  },
+  {
+    "key": "encoder",
+    "labels": [
+      "编码器类型Encode Resolution",
+      "编码器类型",
+      "Encode Resolution"
+    ],
+    "units": [
+      ""
+    ],
+    "kind": "text",
+    "per_model": true,
+    "guidance": "the part's encoder"
+  },
+  {
+    "key": "ip_rating",
+    "labels": [
+      "电机防护等级Protection Class",
+      "电机防护等级",
+      "Protection Class"
+    ],
+    "units": [
+      ""
+    ],
+    "kind": "text",
+    "per_model": true,
+    "guidance": "the part's ip rating",
+    "allowed": [
+      "ip00",
+      "ip01",
+      "ip02",
+      "ip03",
+      "ip04",
+      "ip05",
+      "ip06",
+      "ip07",
+      "ip08",
+      "ip09",
+      "ip10",
+      "ip11",
+      "ip12",
+      "ip13",
+      "ip14",
+      "ip15",
+      "ip16",
+      "ip17",
+      "ip18",
+      "ip19",
+      "ip20",
+      "ip21",
+      "ip22",
+      "ip23",
+      "ip24",
+      "ip25",
+      "ip26",
+      "ip27",
+      "ip28",
+      "ip29",
+      "ip30",
+      "ip31",
+      "ip32",
+      "ip33",
+      "ip34",
+      "ip35",
+      "ip36",
+      "ip37",
+      "ip38",
+      "ip39",
+      "ip40",
+      "ip41",
+      "ip42",
+      "ip43",
+      "ip44",
+      "ip45",
+      "ip46",
+      "ip47",
+      "ip48",
+      "ip49",
+      "ip50",
+      "ip51",
+      "ip52",
+      "ip53",
+      "ip54",
+      "ip55",
+      "ip56",
+      "ip57",
+      "ip58",
+      "ip59",
+      "ip60",
+      "ip61",
+      "ip62",
+      "ip63",
+      "ip64",
+      "ip65",
+      "ip66",
+      "ip67",
+      "ip68",
+      "ip69",
+      "ip69k"
+    ]
+  },
+  {
+    "key": "insulation_class",
+    "labels": [
+      "电机绝缘等级Insulation Class",
+      "电机绝缘等级",
+      "Insulation Class"
+    ],
+    "units": [
+      ""
+    ],
+    "kind": "text",
+    "per_model": true,
+    "guidance": "the part's insulation class",
+    "allowed": [
+      "a",
+      "b",
+      "e",
+      "f",
+      "h"
+    ]
+  },
+  {
+    "key": "shaft_length",
+    "labels": [],
+    "units": [
+      "mm"
+    ],
+    "kind": "number",
+    "per_model": true,
+    "guidance": "the part's shaft length"
+  },
+  {
+    "key": "pilot_diameter",
+    "labels": [],
+    "units": [
+      "mm"
+    ],
+    "kind": "number",
+    "per_model": true,
+    "guidance": "the part's pilot diameter",
+    "marks": [
+      "(?:Φ|φ|Ф|ф|⌀|Ø|ø)"
+    ]
+  },
+  {
+    "key": "bolt_circle",
+    "labels": [],
+    "units": [
+      "mm"
+    ],
+    "kind": "number",
+    "per_model": true,
+    "guidance": "the part's bolt circle",
+    "marks": [
+      "(?:Φ|φ|Ф|ф|⌀|Ø|ø)"
+    ]
+  },
+  {
+    "key": "cable_length",
+    "labels": [],
+    "units": [
+      "mm"
+    ],
+    "kind": "number",
+    "per_model": true,
+    "guidance": "the part's cable length"
+  }
+]

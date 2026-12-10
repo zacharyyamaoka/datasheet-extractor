@@ -13,8 +13,10 @@ page. A model proposes values; code, not the model, checks each one against the 
 printed there under the field's label, then narrows its location to the exact words (a source_capture selector). It
 knows nothing about robot parts: the consumer supplies the fields (`fields/actuator.json` is robotparts' vocabulary).
 
-- **`extract`** — one source, one model call: Option 1 (Markdownify bundle, the model cites block and cell ids) or
-  Option 2 (one shot on the raw source), with the logged-in `claude` or `codex` CLI. No API keys.
+- **`extract_datasheet(Source.from_file(path), fields)`** (`extract datasheet <file>`) — the one call: a source in,
+  its robotparts source file out, held by three gates (API, synthetic hidden truth, human-verified goldens).
+- **`extract`** — the step under it: one source, one model call, Option 1 (Markdownify bundle, the model cites block
+  and cell ids) or Option 2 (one shot on the raw source), with the logged-in `claude` or `codex` CLI. No API keys.
 - **The Sources app** (`extract serve`) — add files and URLs, watch the queue, review each value beside its
   highlighted source, publish one datasheet per product.
 - **Copy as Spec** (`extract as-spec`) — the kept rows as a paste-ready robotparts.datasheet source file, every value with
@@ -39,25 +41,29 @@ at `/home/bam/markdownify`. Checking a recorded reply (below) needs none of them
 ## Quick start
 
 <!-- --8<-- [start:quickstart] -->
-Check a model's recorded reply against its datasheet (a committed fixture, so no model call and no network), then
-print where each kept value is printed:
+**The way in: a source and a field list in, its robotparts source file out.** `extract_datasheet` asks the model once,
+checks every value against the source, and returns the file (`source = Source(...)` pinning the raw bytes by sha256,
+then `datasheet = Datasheet(key=Stated(value, unit, "label as printed", where=...))`). Here the model's reply is a
+recorded one (`reply=`, a committed fixture), so it runs with no model and no network; drop `reply=` to ask the
+logged-in `claude` CLI:
 
 ```python
-import json
 from pathlib import Path
 
-from datasheet_extractor import fields, locate, option1
+from source_capture import Source
 
-case = Path("tests/fixtures/bundles/12-full-datasheet-pdf")    # a Markdownify bundle of a PDF + a recorded reply
-bundle = option1.Bundle.load(case)
-reply = json.loads((case / "reply.json").read_text())          # the model's rows: {key, value, unit, raw, id}
-verdicts, part = option1.judge(reply, fields.load(Path("fields/actuator.json")), bundle, "KM45-10")
-for verdict in verdicts[:4]:
-    print(verdict.key, verdict.value, verdict.unit, "kept" if verdict.kept else verdict.reasons,
-          locate.where(verdict.to_dict(), bundle).selector)
+from datasheet_extractor import extract_datasheet
+
+case = Path("tests/fixtures/bundles/12-full-datasheet-pdf")    # a PDF, its Markdownify bundle, a recorded reply
+result = extract_datasheet(Source.from_file(case / "source.pdf"), "fields/actuator.json", part_model="KM45-10",
+                           bundle=case, reply=case / "reply.json")
+print(result.text)                                             # the source file: every value with its `where`
+print(len(result.rows), "kept,", len(result.dropped), "dropped")
+# result.write(part_folder / "sources")                        # <name>.py beside a copy of the raw file
 ```
 
-On a new source: `uv run extract datasheet.pdf --fields fields/actuator.json --option 1 --part-model KM45-10 --out out/`.
+On a new source, from the shell (Option 1 or 2 is picked from the file's type; `--write DIR` saves it):
+`uv run extract datasheet datasheet.pdf --fields fields/actuator.json --part-model KM45-10`.
 <!-- --8<-- [end:quickstart] -->
 
 ## Scope
@@ -100,6 +106,7 @@ One record per real decision, in [`docs/peps/`](docs/peps/) (newest first; all o
 [docs site](https://zacharyyamaoka.github.io/datasheet-extractor/peps/)).
 
 <!-- package-graph:decisions — generated from docs/peps frontmatter by tools/package_graph.py -->
+- [0002 · Source in, datasheet .py out: one call, held by three gates](docs/peps/0002-source-in-datasheet-out.md) — accepted, 2026-12-10
 - [0001 · datasheet-extractor follows the package standard (package_template)](docs/peps/0001-adopt-the-package-standard.md) — accepted, 2026-12-10
 <!-- /package-graph:decisions -->
 

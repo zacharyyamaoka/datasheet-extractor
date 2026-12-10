@@ -9,6 +9,17 @@ The promises below are each proved by one test in `tests/test_api.py` (the [rele
 
 The Sources app's HTTP API and state on disk: the [contract](../explanation/contract.md). Value and review formats: Markdownify CONTRACT §7.
 
+**Source in, datasheet .py out** (the one call; [PEP 0002](../peps/0002-source-in-datasheet-out.md))
+
+- `extract_datasheet(source, fields, *, part_model=None, option=None, bundle=None, model="claude", out=None,
+  reply=None)` → `ExtractedDatasheet` with `.text` (the whole robotparts source file), `.name` (its stem),
+  `.rows` (kept), `.dropped` (with reasons), `.write(folder)` (`<name>.py` + a copy of the raw bytes, FileExistsError
+  when either is there). Deterministic on a recorded reply. Proved by `tests/acceptance/test_source_in_datasheet_out.py`.
+- `extract datasheet <file> --fields F [--part-model M] [--option 1|2] [--bundle DIR] [--write DIR]` → the same text
+  on stdout.
+- `compare_datasheets(golden_text, regenerated_text)` → `Comparison` with `.agree/.differ/.missing/.extra` (key lists),
+  `.agreement` and `.where_off` (informational); a static read, units equal after their spellings are normalised.
+
 **Extract** (a field list in → `values.json` + `run.json` out)
 
 - `extract <source> --fields F --option 1 [--bundle B] --out DIR` — Markdownify bundle (or a reused one of this very
@@ -42,6 +53,8 @@ state only in `--home`.
 ## CLI
 
 ```text
+extract datasheet SOURCE --fields FIELDS.json [--part-model P] [--option 1|2] [--bundle DIR] [--model claude|codex]
+        [--url URL] [--out DIR] [--write DIR]
 extract SOURCE --fields FIELDS.json --option 1|2 [--model claude|codex] [--llm-model M] [--part-model P]
         [--bundle DIR] --out DIR
 extract serve [--port 0] [--home DIR] [--products robotparts:<repo> | file:<dir>/products.json]
@@ -50,6 +63,20 @@ extract as-spec SOURCE_ID [--home DIR] [--product ID] [--products …] [--spec] 
 
 See [Extract a datasheet](../how-to/extract-a-datasheet.md), [Run the Sources app](../how-to/run-the-sources-app.md)
 and [Copy as Spec](../how-to/copy-as-spec.md).
+
+## `datasheet` — source in, datasheet .py out
+
+::: datasheet_extractor.datasheet.extract_datasheet
+
+::: datasheet_extractor.datasheet.ExtractedDatasheet
+
+::: datasheet_extractor.datasheet.choose_option
+
+## `compare` — a regenerated source file against a golden one
+
+::: datasheet_extractor.compare.compare_datasheets
+
+::: datasheet_extractor.compare.Comparison
 
 ## `cli` — one source, one option, one model call
 

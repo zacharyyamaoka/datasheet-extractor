@@ -1,0 +1,50 @@
+# A golden case: tools/golden.py (derive, record, score). The frozen ruler reads it.
+
+golden = "actuators/servo/bldc/jmc-60asm400-5-1024c/sources/jmc_drawing_17bch.py"
+raw = "jmc_drawing_17bch.pdf"
+raw_sha256 = "324ce0b85af1822a7f6d31d2f0b0112e6abf6d7456f92e44911e76fada16fd3a"
+reply = "reply.json"
+bundle = "bundle"
+fields = "fields.json"
+part_model = "60ASM400-5-17BCH-DB15"
+option = 1
+
+[[accepted]]
+key = "rotor_inertia"
+reason = "the cell prints 0.68x10-4 under the unit kg.m²; the golden's 0.68 kg·cm² is the human's reading of that exponent, arithmetic a checker that keeps only printed numbers in printed units refuses"
+
+[[accepted]]
+key = "pole_pairs"
+reason = "the cell prints 10(5对极): ten poles, with the pole pairs only in Chinese in brackets; the binding rule reads the bracketed 5 as a second value in a row of values and drops it"
+
+[[accepted]]
+key = "encoder"
+reason = "the golden's value is the human's English translation of the cell 17位单圈磁编, not text the source prints"
+
+[[accepted]]
+key = "flange_size"
+reason = "a drawing callout with no printed label ('60.00'): the checker keeps only a value it can bind to a label the source prints, so it cannot confirm which dimension a bare callout is"
+
+[[accepted]]
+key = "body_length"
+reason = "a drawing callout with no printed label ('97.00±1.00'): the checker keeps only a value it can bind to a label the source prints, so it cannot confirm which dimension a bare callout is"
+
+[[accepted]]
+key = "shaft_diameter"
+reason = "a drawing callout with no printed label ('Ø14.00h6'): the checker keeps only a value it can bind to a label the source prints, so it cannot confirm which dimension a bare callout is"
+
+[[accepted]]
+key = "shaft_length"
+reason = "a drawing callout with no printed label ('30±1.00'): the checker keeps only a value it can bind to a label the source prints, so it cannot confirm which dimension a bare callout is"
+
+[[accepted]]
+key = "pilot_diameter"
+reason = "a drawing callout with no printed label ('Ø50.00h7'): the checker keeps only a value it can bind to a label the source prints, so it cannot confirm which dimension a bare callout is"
+
+[[accepted]]
+key = "bolt_circle"
+reason = "a drawing callout with no printed label ('Ø70.00'): the checker keeps only a value it can bind to a label the source prints, so it cannot confirm which dimension a bare callout is"
+
+[[accepted]]
+key = "cable_length"
+reason = "a drawing callout with no printed label ('L=1600±20mm'): the checker keeps only a value it can bind to a label the source prints, so it cannot confirm which dimension a bare callout is"

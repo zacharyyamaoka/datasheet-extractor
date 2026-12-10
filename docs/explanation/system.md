@@ -22,6 +22,10 @@ flowchart TB
   values --> eval["eval/score.py<br/>Option 1 vs Option 2"]
   app --> spec
   spec -.->|"pasted, or written by as-spec"| rp[("robotparts<br/>user/parts/&lt;id&gt;/sources/")]
+  one["extract_datasheet(Source, fields)<br/>extract datasheet: the one call<br/>(extract, then the source file)"] -.->|"runs"| llm
+  values -.->|"kept rows"| one
+  one -.->|".write(sources/)"| rp
+  rp -.->|"golden, human-verified"| cmp["compare_datasheets<br/>golden vs regenerated:<br/>agree · differ · missing"]
 ```
 <!-- --8<-- [end:diagram] -->
 
@@ -44,4 +48,6 @@ checker: they replay a model reply recorded in `tests/fixtures/bundles/`, so not
 | values.json | the contract every consumer reads (Markdownify CONTRACT §7) | `values.document`, `cli.extract` |
 | Sources app | add files and URLs, the queue, review beside the highlighted source, publish one datasheet per product | `src/datasheet_extractor/sources/` (`server.py`, `jobs.py`, `effective.py`, `web/`) |
 | Copy as Spec | the kept rows as a robotparts.datasheet source file, every value with its `where` | `src/datasheet_extractor/sources/spec.py` |
+| Source in, datasheet .py out | the one call: `extract` then the source file, `.write` never over one | `src/datasheet_extractor/datasheet.py` (`extract_datasheet`), `cli.run_text` |
+| Golden gate | a regenerated source file held to a human-verified one, key by key | `src/datasheet_extractor/compare.py`, `tools/golden.py`, `tests/golden/` |
 | Evaluation | Option 1 vs Option 2 over the synthetic set and robotparts' parts | `eval/run.py`, `eval/score.py` |

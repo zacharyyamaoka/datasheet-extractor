@@ -1,0 +1,24 @@
+{
+ "part": {
+  "manufacturer": {
+   "value": "",
+   "raw": "",
+   "id": ""
+  },
+  "model": {
+   "value": "GIM4305",
+   "raw": "GIM4305",
+   "id": "paragraph-7"
+  }
+ },
+ "values": [
+  {
+   "key": "outer_diameter",
+   "value": "53",
+   "unit": "mm",
+   "raw": "053",
+   "condition": "OCR: Ø read as 0",
+   "id": "paragraph-4"
+  }
+ ]
+}

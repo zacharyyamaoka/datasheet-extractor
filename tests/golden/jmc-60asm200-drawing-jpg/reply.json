@@ -1,0 +1,168 @@
+{
+ "part": {
+  "manufacturer": {
+   "value": "Shenzhen Just Motion Control",
+   "raw": "Shenzhen Just Motion Control",
+   "id": "paragraph-85"
+  },
+  "model": {
+   "value": "",
+   "raw": "",
+   "id": ""
+  }
+ },
+ "values": [
+  {
+   "key": "nominal_voltage",
+   "value": "36",
+   "unit": "V",
+   "raw": "36",
+   "condition": "",
+   "id": "paragraph-46"
+  },
+  {
+   "key": "rated_power",
+   "value": "200",
+   "unit": "W",
+   "raw": "200",
+   "condition": "",
+   "id": "paragraph-54"
+  },
+  {
+   "key": "rated_torque",
+   "value": "0.64",
+   "unit": "N·m",
+   "raw": "0.64",
+   "condition": "",
+   "id": "paragraph-56"
+  },
+  {
+   "key": "peak_torque",
+   "value": "1.28",
+   "unit": "N·m",
+   "raw": "1.28",
+   "condition": "",
+   "id": "paragraph-59"
+  },
+  {
+   "key": "rated_speed",
+   "value": "3000",
+   "unit": "rpm",
+   "raw": "3000",
+   "condition": "",
+   "id": "paragraph-64"
+  },
+  {
+   "key": "max_output_speed",
+   "value": "3200",
+   "unit": "rpm",
+   "raw": "3200",
+   "condition": "",
+   "id": "paragraph-66"
+  },
+  {
+   "key": "rated_phase_current",
+   "value": "7.5",
+   "unit": "A",
+   "raw": "7.5",
+   "condition": "",
+   "id": "paragraph-74"
+  },
+  {
+   "key": "pole_pairs",
+   "value": "5",
+   "unit": "",
+   "raw": "5",
+   "condition": "",
+   "id": "paragraph-77"
+  },
+  {
+   "key": "kt",
+   "value": "0.09",
+   "unit": "N·m/A",
+   "raw": "0.09",
+   "condition": "",
+   "id": "paragraph-61"
+  },
+  {
+   "key": "resistance_line_to_line",
+   "value": "0.4",
+   "unit": "Ω",
+   "raw": "0.4",
+   "condition": "",
+   "id": "paragraph-68"
+  },
+  {
+   "key": "inductance_line_to_line",
+   "value": "0.7",
+   "unit": "mH",
+   "raw": "0.7",
+   "condition": "",
+   "id": "paragraph-69"
+  },
+  {
+   "key": "back_emf_constant",
+   "value": "5.5",
+   "unit": "V/krpm",
+   "raw": "5.5",
+   "condition": "",
+   "id": "paragraph-70"
+  },
+  {
+   "key": "encoder_lines",
+   "value": "1024",
+   "unit": "",
+   "raw": "1024PPR",
+   "condition": "",
+   "id": "paragraph-72"
+  },
+  {
+   "key": "ip_rating",
+   "value": "ip54",
+   "unit": "",
+   "raw": "IP54",
+   "condition": "",
+   "id": "paragraph-78"
+  },
+  {
+   "key": "flange_size",
+   "value": "60.00",
+   "unit": "mm",
+   "raw": "60.00",
+   "condition": "",
+   "id": "paragraph-39"
+  },
+  {
+   "key": "shaft_diameter",
+   "value": "14.00",
+   "unit": "mm",
+   "raw": "014.00h6",
+   "condition": "h6 tolerance",
+   "id": "paragraph-7"
+  },
+  {
+   "key": "pilot_diameter",
+   "value": "50.00",
+   "unit": "mm",
+   "raw": "050.00h7",
+   "condition": "h7 tolerance",
+   "id": "paragraph-131"
+  },
+  {
+   "key": "bolt_circle",
+   "value": "70.00",
+   "unit": "mm",
+   "raw": "070.00",
+   "condition": "",
+   "id": "paragraph-82"
+  },
+  {
+   "key": "cable_length",
+   "value": "1600",
+   "unit": "mm",
+   "raw": "L=1600MM",
+   "condition": "",
+   "id": "paragraph-9"
+  }
+ ]
+}

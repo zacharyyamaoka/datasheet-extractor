@@ -1,0 +1,26 @@
+# A golden case: tools/golden.py (derive, record, score). The frozen ruler reads it.
+
+golden = "actuators/servo/steadywin-gim4305-10/sources/smc_powers_drawing.py"
+raw = "smc_powers_drawing.jpg"
+raw_sha256 = "211578b50ece56d51f44d9aa39131ddc0426b02a459cc1e0f281f4a84c0b243a"
+reply = "reply.json"
+bundle = "bundle"
+fields = "fields.json"
+part_model = "GIM4305"
+option = 1
+
+[[accepted]]
+key = "outer_diameter"
+reason = "a drawing callout with no printed label ('Ø53'): the checker keeps only a value it can bind to a label the source prints, so it cannot confirm which dimension a bare callout is"
+
+[[accepted]]
+key = "housing_length"
+reason = "a drawing callout with no printed label ('25'): the checker keeps only a value it can bind to a label the source prints, so it cannot confirm which dimension a bare callout is"
+
+[[accepted]]
+key = "pilot_diameter"
+reason = "a drawing callout with no printed label ('Ø37'): the checker keeps only a value it can bind to a label the source prints, so it cannot confirm which dimension a bare callout is"
+
+[[accepted]]
+key = "pilot_height"
+reason = "a drawing callout with no printed label ('1'): the checker keeps only a value it can bind to a label the source prints, so it cannot confirm which dimension a bare callout is"

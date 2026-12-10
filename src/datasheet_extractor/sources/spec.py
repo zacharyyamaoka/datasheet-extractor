@@ -258,7 +258,7 @@ def file_name(source_url: str | None, manufacturer: str | None, media_type: str 
 def as_stated(rows: list[dict], *, source_url: str | None, sha256: str | None, retrieved_at: str | None = None,
               manufacturer: str | None = None, model: str | None = None, media_type: str | None = None,
               name: str | None = None, extension: str | None = None, wheres: dict | None = None,
-              extractor: dict | None = None, makers: dict[str, dict] | None = None) -> str:
+              extractor: dict | None = None, makers: dict[str, dict] | None = None, empty: bool = False) -> str:
     """A whole robotparts.datasheet source file for the kept `rows`, ready to save as `sources/<name>.py` beside the raw file
     `<name><extension>` (the bundle's `source.<ext>`, the bytes `sha256` pins); "" when there are no rows.
 
@@ -271,8 +271,10 @@ def as_stated(rows: list[dict], *, source_url: str | None, sha256: str | None, r
       into a keyword keeps its printed label there when the cite has none; a value whose label is inside its own
       sentence has none.
     - a key given twice (after `keyword_of`) keeps its first line; later ones are commented out, as in `as_spec`.
+    - `empty`: with no rows, still the whole file, with an empty `Datasheet()` (`extract_datasheet`'s answer when
+      the checker kept nothing), instead of "".
     """
-    if not rows:
+    if not rows and not empty:
         return ""
     kind, assumed = source_kind(source_url, manufacturer, makers)
     name = name or file_name(source_url, manufacturer, media_type)

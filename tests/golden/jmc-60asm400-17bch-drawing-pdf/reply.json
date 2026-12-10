@@ -1,0 +1,176 @@
+{
+ "part": {
+  "manufacturer": {
+   "value": "Shenzhen Just Motion Control",
+   "raw": "Shenzhen Just Motion Control",
+   "id": "paragraph-97"
+  },
+  "model": {
+   "value": "60ASM400-5-17BCH-DB15",
+   "raw": "60ASM400-5-17BCH-DB15",
+   "id": "paragraph-74"
+  }
+ },
+ "values": [
+  {
+   "key": "nominal_voltage",
+   "value": "48",
+   "unit": "V",
+   "raw": "48",
+   "condition": "",
+   "id": "paragraph-9"
+  },
+  {
+   "key": "rated_power",
+   "value": "400",
+   "unit": "W",
+   "raw": "400",
+   "condition": "",
+   "id": "paragraph-28"
+  },
+  {
+   "key": "rated_torque",
+   "value": "1.27",
+   "unit": "N·m",
+   "raw": "1.27",
+   "condition": "",
+   "id": "paragraph-32"
+  },
+  {
+   "key": "peak_torque",
+   "value": "2.54",
+   "unit": "N·m",
+   "raw": "2.54",
+   "condition": "",
+   "id": "paragraph-36"
+  },
+  {
+   "key": "rated_speed",
+   "value": "3000",
+   "unit": "rpm",
+   "raw": "3000",
+   "condition": "",
+   "id": "paragraph-40"
+  },
+  {
+   "key": "max_output_speed",
+   "value": "3200",
+   "unit": "rpm",
+   "raw": "3200",
+   "condition": "",
+   "id": "paragraph-76"
+  },
+  {
+   "key": "rated_phase_current",
+   "value": "11",
+   "unit": "A",
+   "raw": "11",
+   "condition": "",
+   "id": "paragraph-80"
+  },
+  {
+   "key": "rotor_inertia",
+   "value": "0.68x10-4",
+   "unit": "kg·m²",
+   "raw": "0.68x10-4",
+   "condition": "",
+   "id": "paragraph-25"
+  },
+  {
+   "key": "pole_pairs",
+   "value": "5",
+   "unit": "",
+   "raw": "5对极",
+   "condition": "",
+   "id": "paragraph-84"
+  },
+  {
+   "key": "kt",
+   "value": "0.14",
+   "unit": "N·m/A",
+   "raw": "0.14",
+   "condition": "",
+   "id": "paragraph-30"
+  },
+  {
+   "key": "resistance_line_to_line",
+   "value": "0.7",
+   "unit": "Ω",
+   "raw": "0.7",
+   "condition": "",
+   "id": "paragraph-34"
+  },
+  {
+   "key": "inductance_line_to_line",
+   "value": "0.73",
+   "unit": "mH",
+   "raw": "0.73",
+   "condition": "",
+   "id": "paragraph-38"
+  },
+  {
+   "key": "back_emf_constant",
+   "value": "8.91",
+   "unit": "V/krpm",
+   "raw": "8.91",
+   "condition": "",
+   "id": "paragraph-41"
+  },
+  {
+   "key": "ip_rating",
+   "value": "ip65",
+   "unit": "",
+   "raw": "IP65",
+   "condition": "",
+   "id": "paragraph-84"
+  },
+  {
+   "key": "insulation_class",
+   "value": "f",
+   "unit": "",
+   "raw": "F",
+   "condition": "",
+   "id": "paragraph-82"
+  },
+  {
+   "key": "flange_size",
+   "value": "60.00",
+   "unit": "mm",
+   "raw": "60.00",
+   "condition": "",
+   "id": "paragraph-109"
+  },
+  {
+   "key": "shaft_diameter",
+   "value": "14.00",
+   "unit": "mm",
+   "raw": "Ø14.00h6",
+   "condition": "h6 tolerance",
+   "id": "paragraph-6"
+  },
+  {
+   "key": "pilot_diameter",
+   "value": "50.00",
+   "unit": "mm",
+   "raw": "Ø50.00h7",
+   "condition": "h7 tolerance",
+   "id": "paragraph-115"
+  },
+  {
+   "key": "bolt_circle",
+   "value": "70.00",
+   "unit": "mm",
+   "raw": "Ø70.00",
+   "condition": "",
+   "id": "paragraph-58"
+  },
+  {
+   "key": "cable_length",
+   "value": "1600",
+   "unit": "mm",
+   "raw": "L=1600±20mm",
+   "condition": "±20 mm",
+   "id": "paragraph-20"
+  }
+ ]
+}

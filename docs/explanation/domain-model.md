@@ -18,8 +18,11 @@ How one becomes the next, for one source:
 - `locate.where` turns a kept verdict into a **`Where`**: one source_capture selector for the words that print the
   value, and whether it marks the words, the line or only the cell. `values.document` writes the verdicts as
   values.json.
+- `extract_datasheet` runs all of it for one `Source` and returns an **`ExtractedDatasheet`**: the robotparts source
+  file's text, its name, the kept and dropped rows, and `.write(folder)`. `compare_datasheets` holds such a file to a
+  human-verified one and returns a **`Comparison`**: the keys that agree, differ, are missing or extra.
 
 Only the extraction core is drawn here: the Sources app's types (`Store`, `Queue`, `App`) are its HTTP server and its
 state on disk, described in the [contract](contract.md).
 
-<!-- domain-model modules="datasheet_extractor.fields datasheet_extractor.llm datasheet_extractor.option1 datasheet_extractor.values datasheet_extractor.locate" -->
+<!-- domain-model modules="datasheet_extractor.fields datasheet_extractor.llm datasheet_extractor.option1 datasheet_extractor.values datasheet_extractor.locate datasheet_extractor.datasheet datasheet_extractor.compare" -->

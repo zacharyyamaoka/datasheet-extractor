@@ -1,0 +1,176 @@
+{
+ "part": {
+  "manufacturer": {
+   "value": "Shenzhen Just Motion Control",
+   "raw": "Shenzhen Just Motion Control",
+   "id": "paragraph-111"
+  },
+  "model": {
+   "value": "60ASM400-5-1024C-H",
+   "raw": "60ASM400-5-1024C-H",
+   "id": "paragraph-26"
+  }
+ },
+ "values": [
+  {
+   "key": "nominal_voltage",
+   "value": "36",
+   "unit": "V",
+   "raw": "36",
+   "condition": "",
+   "id": "paragraph-78"
+  },
+  {
+   "key": "rated_power",
+   "value": "400",
+   "unit": "W",
+   "raw": "400",
+   "condition": "",
+   "id": "paragraph-80"
+  },
+  {
+   "key": "rated_torque",
+   "value": "1.27",
+   "unit": "N·m",
+   "raw": "1.27",
+   "condition": "",
+   "id": "paragraph-84"
+  },
+  {
+   "key": "peak_torque",
+   "value": "2.5",
+   "unit": "N·m",
+   "raw": "2.5",
+   "condition": "",
+   "id": "paragraph-88"
+  },
+  {
+   "key": "rated_speed",
+   "value": "3000",
+   "unit": "rpm",
+   "raw": "3000",
+   "condition": "",
+   "id": "paragraph-92"
+  },
+  {
+   "key": "rated_phase_current",
+   "value": "14.5",
+   "unit": "A",
+   "raw": "14.5",
+   "condition": "",
+   "id": "paragraph-95"
+  },
+  {
+   "key": "kt",
+   "value": "0.09",
+   "unit": "N·m/A",
+   "raw": "0.09",
+   "condition": "",
+   "id": "paragraph-83"
+  },
+  {
+   "key": "resistance_line_to_line",
+   "value": "0.14",
+   "unit": "Ω",
+   "raw": "0.14",
+   "condition": "",
+   "id": "paragraph-90"
+  },
+  {
+   "key": "inductance_line_to_line",
+   "value": "0.36",
+   "unit": "mH",
+   "raw": "0.36",
+   "condition": "",
+   "id": "paragraph-91"
+  },
+  {
+   "key": "back_emf_constant",
+   "value": "5.6",
+   "unit": "V/krpm",
+   "raw": "5.6",
+   "condition": "",
+   "id": "paragraph-97"
+  },
+  {
+   "key": "encoder_lines",
+   "value": "1024",
+   "unit": "",
+   "raw": "1024PPR",
+   "condition": "",
+   "id": "paragraph-99"
+  },
+  {
+   "key": "pole_pairs",
+   "value": "5",
+   "unit": "",
+   "raw": "5",
+   "condition": "",
+   "id": "paragraph-103"
+  },
+  {
+   "key": "ip_rating",
+   "value": "ip54",
+   "unit": "",
+   "raw": "IP54",
+   "condition": "",
+   "id": "paragraph-104"
+  },
+  {
+   "key": "shaft_diameter",
+   "value": "14.00",
+   "unit": "mm",
+   "raw": "∅14.00h6",
+   "condition": "",
+   "id": "paragraph-40"
+  },
+  {
+   "key": "pilot_diameter",
+   "value": "50.00",
+   "unit": "mm",
+   "raw": "050.00h7",
+   "condition": "",
+   "id": "paragraph-127"
+  },
+  {
+   "key": "bolt_circle",
+   "value": "70.00",
+   "unit": "mm",
+   "raw": "070.00",
+   "condition": "",
+   "id": "paragraph-57"
+  },
+  {
+   "key": "flange_size",
+   "value": "60.00",
+   "unit": "mm",
+   "raw": "60.00",
+   "condition": "",
+   "id": "paragraph-109"
+  },
+  {
+   "key": "body_length",
+   "value": "98.30",
+   "unit": "mm",
+   "raw": "98.30±1.00",
+   "condition": "",
+   "id": "paragraph-46"
+  },
+  {
+   "key": "shaft_length",
+   "value": "30",
+   "unit": "mm",
+   "raw": "30±0.5",
+   "condition": "",
+   "id": "paragraph-42"
+  },
+  {
+   "key": "cable_length",
+   "value": "1500",
+   "unit": "mm",
+   "raw": "L=1500MM",
+   "condition": "",
+   "id": "paragraph-13"
+  }
+ ]
+}

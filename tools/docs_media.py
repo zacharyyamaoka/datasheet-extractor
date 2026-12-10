@@ -5,7 +5,9 @@
 - hero.png — the home page's hero: a datasheet page with every value the checker kept boxed where it is printed
   (the `where` selector parsed back), beside the values themselves, the dropped ones with the checker's reason;
 - where-printed.png — a value in a paragraph: the block the model cited vs the words `locate` narrowed it to;
-- option1-vs-option2.png — the evaluation's coverage and location per option, model and format (eval/results/).
+- option1-vs-option2.png — the evaluation's coverage and location per option, model and format (eval/results/);
+- source-in-datasheet-out.png — `extract_datasheet`'s answer for a fixture PDF: the robotparts source file it returns,
+  keyword by keyword, beside the page with each `where` drawn on it.
 
 WHY generated, not screenshotted (Zach, 2026-12-10: "A picture is worth 1000 words … aim to have a hero
 video/image/diagram on each home page that really at a glance tells you what you want to see"): every mark is the
@@ -193,9 +195,63 @@ def option1_vs_option2() -> Path:
     return path
 
 
+def source_in_datasheet_out() -> Path:
+    """The file `extract_datasheet` returns for the 12-full-datasheet PDF (its recorded reply), and the page with each
+    `where` it wrote drawn on it: every box is parsed back from the file's own text."""
+    import ast
+
+    from source_capture import Source
+
+    from datasheet_extractor import extract_datasheet
+    folder = BUNDLES / "12-full-datasheet-pdf"
+    result = extract_datasheet(Source.from_file(folder / "source.pdf"), ACTUATOR, part_model="KM45-10",
+                               bundle=folder, reply=folder / "reply.json")
+    page = page_image(folder / "source.pdf")
+    width, height = page.size
+    datasheet = next(node.value for node in ast.parse(result.text).body if isinstance(node, ast.Assign)
+                     and node.targets[0].id == "datasheet")
+    figure = plt.figure(figsize=(16, 7.2))
+    left = figure.add_axes([0.0, 0.02, 0.44, 0.96])
+    left.imshow(page)
+    left.set_xlim(0.02 * width, 0.36 * width)       # the spec table and the wiring list, where every value is
+    left.set_ylim(0.45 * height, 0.13 * height)
+    left.axis("off")
+    right = figure.add_axes([0.46, 0.0, 0.54, 1.0])
+    right.axis("off")
+    right.set_xlim(0, 1)
+    right.set_ylim(0, 1)
+    right.text(0, 0.97, f"{result.name}.py", fontsize=17, weight="bold", family=MONO, va="top", color=INK)
+    right.text(0, 0.89, "datasheet = Datasheet(", fontsize=13, family=MONO, va="top", color=MUTED)
+    for index, keyword in enumerate(datasheet.keywords):
+        named = {kw.arg: ast.literal_eval(kw.value) for kw in keyword.value.keywords}
+        args = [ast.literal_eval(arg) for arg in keyword.value.args]
+        y = 0.81 - index * 0.085
+        number = index + 1
+        right.text(0.02, y, f"{number}", fontsize=12, weight="bold", color="white", va="top", ha="center",
+                   bbox=dict(boxstyle="circle,pad=0.25", facecolor=KEPT, edgecolor="none"))
+        right.text(0.05, y, f"{keyword.arg}=Stated({args[0]!r}, {args[1]!r}"
+                   + (f", {args[2]!r}" if len(args) > 2 else "") + ", where=…)", fontsize=12, family=MONO,
+                   va="top", color=INK)
+        selector = parse(named["where"]) if "where" in named else None
+        if selector is not None and hasattr(selector, "w"):
+            x, y_box, w, h = selector.x, selector.y, selector.w, selector.h      # fractions of the page
+            left.add_patch(Rectangle((x * width, y_box * height), w * width, h * height, fill=False,
+                                     edgecolor=KEPT, linewidth=2.2))
+            left.text((x + w) * width + 14, y_box * height + h * height / 2, f"{number}", color="white",
+                      fontsize=10, weight="bold", ha="left", va="center",
+                      bbox=dict(boxstyle="circle,pad=0.2", facecolor=KEPT, edgecolor="none"))
+    right.text(0, 0.81 - len(datasheet.keywords) * 0.085, ")", fontsize=13, family=MONO, va="top", color=MUTED)
+    right.text(0, 0.03, f"{len(result.rows)} kept · {len(result.dropped)} dropped by the checker (not in the file)",
+               fontsize=12, color=MUTED)
+    path = ASSETS / "source-in-datasheet-out.png"
+    figure.savefig(path, dpi=110)
+    plt.close(figure)
+    return path
+
+
 def main() -> None:
     ASSETS.mkdir(parents=True, exist_ok=True)
-    for path in (hero(), where_printed(), option1_vs_option2()):
+    for path in (hero(), where_printed(), option1_vs_option2(), source_in_datasheet_out()):
         print(f"{path.relative_to(ROOT)}  {path.stat().st_size // 1024} KB")
 
 

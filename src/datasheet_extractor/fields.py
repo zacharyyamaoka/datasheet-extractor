@@ -66,6 +66,13 @@ UNIT_FORMS: dict[str, str] = {
     "µm": r"µm|μm|(?i:(?<![a-z])um(?![a-z]))",
     "°C": r"°\s*C|℃",
     "mH": r"(?i)(?<![a-z])mh(?![a-z])",
+    # Added 2026-12-10 for the golden gate's motor drawings and gearbox sheets (tests/golden/): a torque constant, a
+    # back-EMF constant, a life in hours and a noise level, each as the source prints its unit ('(Nm/A)', '(v/krpm)',
+    # 'LIFE(h)', '60 dB').
+    "N·m/A": rf"(?<![A-Za-zμµ])N{_SEP}[mM]\s*/\s*A(?![A-Za-z])",
+    "V/krpm": r"(?i)(?<![a-z])v\s*/\s*k\s*rpm(?![a-z])",
+    "h": r"(?<=\d)\s?h(?![A-Za-z0-9])|\(\s*h\s*\)",
+    "dB": r"(?<![A-Za-z])dB(?:\(?A\)?)?(?![A-Za-z])",
     # Imperial spellings a maker prints beside the metric value ('5 kg / 11 lbs', '850 mm / 33.5 in'): known as units so
     # such a cell reads as one value in two units (bind.py `dual`), never as values at several conditions.
     "lb": r"(?<=\d)\s?lbs?(?![A-Za-z])",
@@ -141,6 +148,24 @@ def load(path: pathlib.Path) -> tuple[Field, ...]:
                             guidance=row.get("guidance", ""), definition=row.get("definition", ""),
                             marks=tuple(row.get("marks") or ()), allowed=tuple(row.get("allowed") or ())))
     return tuple(fields)
+
+
+def dump(fields: tuple[Field, ...]) -> list[dict]:
+    """Fields back as fields.json rows (`load`'s inverse): the words, not the compiled patterns."""
+    rows = []
+    for field in fields:
+        row = {"key": field.key, "labels": list(field.words), "units": list(field.units), "kind": field.kind,
+               "per_model": field.per_model}
+        if field.integer:
+            row["integer"] = True
+        for name in ("guidance", "definition"):
+            if getattr(field, name):
+                row[name] = getattr(field, name)
+        for name in ("marks", "allowed"):
+            if getattr(field, name):
+                row[name] = list(getattr(field, name))
+        rows.append(row)
+    return rows
 
 
 def unit_found(unit: str, text: str) -> bool:

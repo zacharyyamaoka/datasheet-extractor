@@ -1,6 +1,6 @@
 [project]
 name = "datasheet-extractor"
-version = "0.2.0"
+version = "0.3.0"
 description = "A field list in, checked values out — each pointing at the words in the source that print it."
 readme = "README.md"
 authors = [

@@ -1,0 +1,33 @@
+# A golden case: tools/golden.py (derive, record, score). The frozen ruler reads it.
+
+golden = "actuators/servo/gearbox/stepperonline-ad60-g10-d14/sources/stepperonline_datasheet.py"
+raw = "stepperonline_datasheet.pdf"
+raw_sha256 = "1b76fe075e39ad53cc8d99d94ca6b925d1b3b9bf36dd20c119bb7410110030ac"
+reply = "reply.json"
+fields = "fields.json"
+part_model = "AD60-G10-D14"
+option = 2
+
+[[accepted]]
+key = "axial_length"
+reason = "a drawing callout with no printed label ('81.5'): the checker keeps only a value it can bind to a label the source prints, so it cannot confirm which dimension a bare callout is"
+
+[[accepted]]
+key = "outer_diameter"
+reason = "a drawing callout with no printed label ('Ø86'): the checker keeps only a value it can bind to a label the source prints, so it cannot confirm which dimension a bare callout is"
+
+[[accepted]]
+key = "input_bore_diameter"
+reason = "a drawing callout with no printed label ('Ø14'): the checker keeps only a value it can bind to a label the source prints, so it cannot confirm which dimension a bare callout is"
+
+[[accepted]]
+key = "max_motor_shaft_length"
+reason = "the PDF's text layer puts the value on the line under its label, after another column's text ('DIMENSIONS ARE IN MILLIMETERS.'), so the model's quote is not one contiguous span of the page text the checker reads"
+
+[[accepted]]
+key = "life"
+reason = "the PDF's text layer puts the value on the line under its label, after another column's text ('AD60-G10-D14'), so the model's quote is not one contiguous span of the page text the checker reads"
+
+[[accepted]]
+key = "operating_temperature"
+reason = "the cell prints a signed range, -10°C~+90°C; the checker reads one positive number per value, so a range with a negative bound is dropped, never guessed"

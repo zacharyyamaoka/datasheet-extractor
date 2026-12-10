@@ -2,6 +2,7 @@
 
 Recipes that reach one goal each.
 
+- [Source in, datasheet .py out](source-in-datasheet-out.md) — `extract_datasheet(Source, fields)`: one source in, its robotparts source file out.
 - [Extract a datasheet](extract-a-datasheet.md) — `extract` on one source: Option 1 or 2, Claude or Codex, the part number.
 - [Run the Sources app](run-the-sources-app.md) — add files and URLs, review values beside the source, publish per product.
 - [Copy as Spec](copy-as-spec.md) — a source's kept rows, paste-ready for robotparts.

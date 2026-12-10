@@ -1,0 +1,349 @@
+[
+  {
+    "key": "gear_ratio",
+    "labels": [
+      "GEAR RATIO",
+      "ratio",
+      "reduction",
+      "gear",
+      "减速比",
+      "速比",
+      "传动比"
+    ],
+    "units": [
+      ":1",
+      ""
+    ],
+    "kind": "number",
+    "per_model": true,
+    "guidance": "the reduction ratio as rotor turns per output turn (9 for 9:1 or 1:9); written as the source prints it",
+    "definition": "Rotor (input) turns per output turn, as a magnitude > 0: 10 for a 10:1 reducer such as the GIM4305-10, 1 for direct drive. A reversing reducer is still positive (a direction, if one is ever needed, is a separate key). cad2robot/1 robot.json stores rotor_to_output_ratio = 1 / gear_ratio. Missing means unknown, never 1, except on drivetrain direct_drive or motor, where it is 1 by definition."
+  },
+  {
+    "key": "efficiency",
+    "labels": [
+      "EFFICIENCY"
+    ],
+    "units": [
+      "%"
+    ],
+    "kind": "number",
+    "per_model": true,
+    "guidance": "the part's efficiency"
+  },
+  {
+    "key": "backlash",
+    "labels": [
+      "BACKLASH@NO-LOAD(arcmin)",
+      "BACKLASH@NO-LOAD",
+      "backlash",
+      "back lash",
+      "回程间隙",
+      "背隙",
+      "回差"
+    ],
+    "units": [
+      "arcmin",
+      "deg",
+      "rad",
+      "mrad"
+    ],
+    "kind": "number",
+    "per_model": true,
+    "guidance": "the backlash at the output; note it in `note` when the source states an upper bound such as ≤",
+    "definition": "Backlash at the output."
+  },
+  {
+    "key": "peak_torque",
+    "labels": [
+      "MAX.PERMISSIBLE TORQUE(Nm)[Ib-in]",
+      "MAX.PERMISSIBLE TORQUE",
+      "peak torque",
+      "max torque",
+      "maximum torque",
+      "max. torque",
+      "stall torque",
+      "locked rotor torque",
+      "instantaneous torque",
+      "峰值扭矩",
+      "峰值转矩",
+      "最大扭矩",
+      "最大转矩",
+      "堵转扭矩",
+      "堵转转矩"
+    ],
+    "units": [
+      "N·m",
+      "mN·m"
+    ],
+    "kind": "number",
+    "per_model": true,
+    "guidance": "the peak (maximum, stall) torque at the OUTPUT of this part, after its own gearbox",
+    "definition": "Peak (stall) torque at the part's OUTPUT, after the part's own reduction if it has one. On drivetrain geared or direct_drive it is the joint's max effort as is: never multiply it by gear_ratio. On drivetrain motor it is the bare motor's shaft torque, which a separate gearbox multiplies."
+  },
+  {
+    "key": "mass",
+    "labels": [
+      "WEIGHT(KG)",
+      "WEIGHT",
+      "weight",
+      "mass",
+      "重量",
+      "质量"
+    ],
+    "units": [
+      "kg",
+      "g"
+    ],
+    "kind": "number",
+    "per_model": true,
+    "guidance": "the mass of the part as sold; note a stated condition such as 'with driver'",
+    "definition": "Mass of the part as sold, without optional accessories."
+  },
+  {
+    "key": "max_axial_load",
+    "labels": [
+      "SHAFT MAXIMUM AXIAL LOAD(N)",
+      "SHAFT MAXIMUM AXIAL LOAD"
+    ],
+    "units": [
+      "N"
+    ],
+    "kind": "number",
+    "per_model": true,
+    "guidance": "the part's max axial load"
+  },
+  {
+    "key": "axial_length",
+    "labels": [
+      "length",
+      "thickness",
+      "height",
+      "长度",
+      "高度",
+      "厚度"
+    ],
+    "units": [
+      "mm",
+      "m"
+    ],
+    "kind": "number",
+    "per_model": true,
+    "guidance": "the overall length along the output axis; for 'Φ98*38.5 mm' it is the second number",
+    "definition": "Overall length of a round part along its Z axis, as the source gives it. With outer_diameter it sizes the In-CAD stand-in.",
+    "marks": [
+      "(?:Φ|φ|Ф|ф|⌀|Ø|ø)\\s*\\d[\\d.]*\\s*[*×xX]\\s*\\d"
+    ]
+  },
+  {
+    "key": "outer_diameter",
+    "labels": [
+      "diameter",
+      "od",
+      "od.",
+      "o.d",
+      "o.d.",
+      "外径",
+      "直径"
+    ],
+    "units": [
+      "mm",
+      "m"
+    ],
+    "kind": "number",
+    "per_model": true,
+    "guidance": "the largest outer diameter of a round housing, only where the source marks it as a diameter (Φ, ⌀, 'diameter')",
+    "definition": "Largest diameter of a round part about its Z axis (an actuator's or gearbox's housing), as the source gives it. With axial_length it sizes the In-CAD stand-in.",
+    "marks": [
+      "(?:Φ|φ|Ф|ф|⌀|Ø|ø)"
+    ]
+  },
+  {
+    "key": "momentary_permissible_torque",
+    "labels": [
+      "MOMENT PERMISSIBLE TORQUE(Nm)[Ib-in]",
+      "MOMENT PERMISSIBLE TORQUE"
+    ],
+    "units": [
+      "N·m"
+    ],
+    "kind": "number",
+    "per_model": true,
+    "guidance": "the part's momentary permissible torque"
+  },
+  {
+    "key": "max_bending_moment",
+    "labels": [
+      "MAX BENDING MOMENT(N)",
+      "MAX BENDING MOMENT"
+    ],
+    "units": [
+      "N"
+    ],
+    "kind": "number",
+    "per_model": true,
+    "guidance": "the part's max bending moment"
+  },
+  {
+    "key": "max_motor_shaft_length",
+    "labels": [
+      "GEARBOX MATCHING MOTOR'S INPUT SHAFT LENGTH (mm)",
+      "GEARBOX MATCHING MOTOR'S INPUT SHAFT LENGTH"
+    ],
+    "units": [
+      "mm"
+    ],
+    "kind": "number",
+    "per_model": true,
+    "guidance": "the part's max motor shaft length"
+  },
+  {
+    "key": "rated_input_speed",
+    "labels": [
+      "RATED INPUT SPEED(RPM)",
+      "RATED INPUT SPEED"
+    ],
+    "units": [
+      "rpm"
+    ],
+    "kind": "number",
+    "per_model": true,
+    "guidance": "the part's rated input speed"
+  },
+  {
+    "key": "max_input_speed",
+    "labels": [
+      "MAX. INPUT SPEED(RPM)",
+      "MAX. INPUT SPEED"
+    ],
+    "units": [
+      "rpm"
+    ],
+    "kind": "number",
+    "per_model": true,
+    "guidance": "the part's max input speed"
+  },
+  {
+    "key": "ip_rating",
+    "labels": [
+      "WATERPROOF RATING"
+    ],
+    "units": [
+      ""
+    ],
+    "kind": "text",
+    "per_model": true,
+    "guidance": "the part's ip rating",
+    "allowed": [
+      "ip00",
+      "ip01",
+      "ip02",
+      "ip03",
+      "ip04",
+      "ip05",
+      "ip06",
+      "ip07",
+      "ip08",
+      "ip09",
+      "ip10",
+      "ip11",
+      "ip12",
+      "ip13",
+      "ip14",
+      "ip15",
+      "ip16",
+      "ip17",
+      "ip18",
+      "ip19",
+      "ip20",
+      "ip21",
+      "ip22",
+      "ip23",
+      "ip24",
+      "ip25",
+      "ip26",
+      "ip27",
+      "ip28",
+      "ip29",
+      "ip30",
+      "ip31",
+      "ip32",
+      "ip33",
+      "ip34",
+      "ip35",
+      "ip36",
+      "ip37",
+      "ip38",
+      "ip39",
+      "ip40",
+      "ip41",
+      "ip42",
+      "ip43",
+      "ip44",
+      "ip45",
+      "ip46",
+      "ip47",
+      "ip48",
+      "ip49",
+      "ip50",
+      "ip51",
+      "ip52",
+      "ip53",
+      "ip54",
+      "ip55",
+      "ip56",
+      "ip57",
+      "ip58",
+      "ip59",
+      "ip60",
+      "ip61",
+      "ip62",
+      "ip63",
+      "ip64",
+      "ip65",
+      "ip66",
+      "ip67",
+      "ip68",
+      "ip69",
+      "ip69k"
+    ]
+  },
+  {
+    "key": "life",
+    "labels": [
+      "LIFE(h)",
+      "LIFE"
+    ],
+    "units": [
+      "h"
+    ],
+    "kind": "number",
+    "per_model": true,
+    "guidance": "the part's life"
+  },
+  {
+    "key": "operating_temperature",
+    "labels": [
+      "WORKING TEMPERATURE"
+    ],
+    "units": [
+      "°C"
+    ],
+    "kind": "range",
+    "per_model": true,
+    "guidance": "the part's operating temperature"
+  },
+  {
+    "key": "input_bore_diameter",
+    "labels": [],
+    "units": [
+      "mm"
+    ],
+    "kind": "number",
+    "per_model": true,
+    "guidance": "the part's input bore diameter",
+    "marks": [
+      "(?:Φ|φ|Ф|ф|⌀|Ø|ø)"
+    ]
+  }
+]

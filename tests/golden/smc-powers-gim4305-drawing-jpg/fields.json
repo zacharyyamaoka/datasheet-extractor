@@ -1,0 +1,58 @@
+[
+  {
+    "key": "outer_diameter",
+    "labels": [
+      "diameter",
+      "od",
+      "od.",
+      "o.d",
+      "o.d.",
+      "外径",
+      "直径"
+    ],
+    "units": [
+      "mm",
+      "m"
+    ],
+    "kind": "number",
+    "per_model": true,
+    "guidance": "the largest outer diameter of a round housing, only where the source marks it as a diameter (Φ, ⌀, 'diameter')",
+    "definition": "Largest diameter of a round part about its Z axis (an actuator's or gearbox's housing), as the source gives it. With axial_length it sizes the In-CAD stand-in.",
+    "marks": [
+      "(?:Φ|φ|Ф|ф|⌀|Ø|ø)"
+    ]
+  },
+  {
+    "key": "housing_length",
+    "labels": [],
+    "units": [
+      "mm"
+    ],
+    "kind": "number",
+    "per_model": true,
+    "guidance": "the part's housing length"
+  },
+  {
+    "key": "pilot_diameter",
+    "labels": [],
+    "units": [
+      "mm"
+    ],
+    "kind": "number",
+    "per_model": true,
+    "guidance": "the part's pilot diameter",
+    "marks": [
+      "(?:Φ|φ|Ф|ф|⌀|Ø|ø)"
+    ]
+  },
+  {
+    "key": "pilot_height",
+    "labels": [],
+    "units": [
+      "mm"
+    ],
+    "kind": "number",
+    "per_model": true,
+    "guidance": "the part's pilot height"
+  }
+]

@@ -14,4 +14,6 @@ def test_quickstart_runs(capsys, monkeypatch):
     code = re.search(r"```python\n(.*?)```", section, re.S).group(1)
     exec(compile(code, "README quick start", "exec"), {})
     out = capsys.readouterr().out
-    assert "kept page=1&xywh=percent:" in out, "the quick start should print kept values and their where"
+    assert "datasheet = Datasheet(" in out and 'where="page=1&xywh=percent:' in out, \
+        "the quick start should print the source file, every kept value with its where"
+    assert "7 kept, 2 dropped" in out
