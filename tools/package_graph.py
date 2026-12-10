@@ -40,17 +40,22 @@ def built_on_table(package: dict) -> str:
 
 
 def consumers(name: str, roots: list[Path]) -> list[tuple[dict, dict]]:
-    found = []
+    found, seen = [], set()
     for root in roots:
         for manifest in sorted(root.expanduser().glob("*/package.toml")):
-            if manifest.parent.resolve() == REPO:
+            # WHY skip worktrees and repeats (2026-12-10): a worktree of a package is the same package, so scanning
+            # ~/* listed source-highlighter twice; a retired package (status = "retired") is no longer a user.
+            if manifest.parent.resolve() == REPO or (manifest.parent / ".git").is_file():
                 continue
             try:
                 other = load(manifest)
             except (tomllib.TOMLDecodeError, OSError):
                 continue
-            if other.get("schema") != "package/1":
+            if other.get("schema") != "package/1" or other.get("status") == "retired":
                 continue
+            if other.get("name") in seen or other.get("name") == name:
+                continue
+            seen.add(other.get("name"))
             for edge in other.get("built_on", []):
                 if edge.get("name") == name:
                     found.append((other, edge))
