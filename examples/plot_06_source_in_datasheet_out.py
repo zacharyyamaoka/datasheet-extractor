@@ -5,7 +5,7 @@
 The whole package in one call: `extract_datasheet(Source, fields)` takes a saved source (a `source_capture.Source`)
 and a field list, asks the model once, checks every value against the source, and returns the robotparts source file
 those checked values make: `source = Source(...)` pinning the raw bytes by sha256, then
-`datasheet = Datasheet(key=Stated(value, unit, "label as printed", where=...))`.
+`datasheet = Datasheet(source, key=Spec(value, unit, raw="label as printed", at=PageBox(...)))`.
 
 Here the model's reply is a recorded one (`reply=`), so the example runs with no model and no network; drop `reply=`
 to call the logged-in `claude` CLI. `result.write(part / "sources")` would save it beside a copy of the raw file.
@@ -37,7 +37,7 @@ comparison = compare_datasheets(result.text, result.text)
 print(f"agreement {comparison.agreement:.2f}: {len(comparison.agree)} agree, {len(comparison.differ)} differ")
 
 # %%
-# The file, as robotparts reads it: one `Stated` per kept value (the first ten here).
+# The file, as robotparts reads it: one `Spec` per kept value (the first ten here).
 import ast
 
 import matplotlib.pyplot as plt
@@ -53,10 +53,13 @@ axes.set_ylim(0, 1)
 axes.text(0, 1, f"{result.name}.py", fontsize=16, weight="bold", va="top", family="monospace")
 axes.text(0, 0.9, "datasheet = Datasheet(", fontsize=12, family="monospace", va="top", color="#868e96")
 for index, keyword in enumerate(shown):
-    stated = [ast.literal_eval(argument) for argument in keyword.value.args]
+    # WHY by name, not position: Spec(value, unit, raw=..., at=...) gives the label as `raw=` and may omit the unit.
+    value, *unit = [ast.literal_eval(argument) for argument in keyword.value.args]
+    named = {item.arg: item.value for item in keyword.value.keywords}
+    raw = ast.literal_eval(named["raw"]) if "raw" in named else ""
     y = 0.81 - index * 0.075
     axes.text(0.04, y, keyword.arg, fontsize=11.5, family="monospace", va="top")
-    axes.text(0.46, y, f"{stated[0]} {stated[1] or ''}", fontsize=11.5, va="top", weight="bold")
-    axes.text(0.66, y, f'"{stated[2]}"' if len(stated) > 2 else "", fontsize=10.5, va="top", color="#1971c2")
+    axes.text(0.46, y, f"{value} {(unit[0] if unit else '') or ''}", fontsize=11.5, va="top", weight="bold")
+    axes.text(0.66, y, f'"{raw}"' if raw else "", fontsize=10.5, va="top", color="#1971c2")
 axes.text(0, 0.81 - len(shown) * 0.075, ")", fontsize=12, family="monospace", va="top", color="#868e96")
 figure.tight_layout()
