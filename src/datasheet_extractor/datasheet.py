@@ -20,6 +20,7 @@ import json
 import pathlib
 import shutil
 import tempfile
+from typing import Literal
 
 from . import cli, option1
 from . import fields as fields_module
@@ -111,13 +112,27 @@ def _bundle_with_raw(bundle: pathlib.Path, raw: pathlib.Path, out: pathlib.Path)
     return joined
 
 
-def extract_datasheet(source, fields, *, part_model: str | None = None, option: int | None = None,
+def extract_datasheet(source, fields=None, *, part_model: str | None = None, option: int | None = None,
                       bundle: str | pathlib.Path | None = None, model: str = "claude",
                       out: str | pathlib.Path | None = None, llm_model: str | None = None,
-                      reply: dict | str | pathlib.Path | None = None) -> ExtractedDatasheet:
-    """A saved `source_capture.Source` and a field list in; its robotparts source file out (`ExtractedDatasheet`).
+                      reply: dict | str | pathlib.Path | None = None, keep_unlisted: bool = False,
+                      match: Literal["label", "loose", "value_only"] = "label") -> ExtractedDatasheet:
+    """A saved `source_capture.Source` in, and optionally a field list; its robotparts source file out
+    (`ExtractedDatasheet`).
 
-    - `fields`: a fields.json path, or fields already loaded (`fields.load`).
+    - `fields`: None (the default) reads every value the source prints, under the source's own names (the printed
+      label as a snake_case key); each is kept only when its printed label is checked beside it, as a listed field's
+      labels are. A fields.json path, or fields already loaded (`fields.load`): those keys, each checked against its
+      field's labels (synonyms included).
+    - `keep_unlisted`: with a field list, also keep every other value the model finds, checked as with no list and
+      marked `unlisted` in values.json.
+    - `match`: how tightly a value's label must sit. "label" (the default): a label right beside the value, by the
+      binding rule; "loose": a label (any synonym, any case, inside a word too) anywhere in the value's block or the
+      block next to it; "value_only": the value just has to be printed where the model says. Every level keeps the
+      value printed in the source; every drop keeps its reason; a value kept below "label" says so in its note.
+      WHY optional and a knob (Zach, 2026-12-10): extract everything on the sheet; a field list is context "if we
+      kind of know what we're looking for"; as little or as specific as you want. docs/peps/0003-optional-fields-and-
+      match.md.
     - `part_model`: the model to read in a table with one column (or row) per model.
     - `option`: 1 or 2; None picks (`choose_option`).
     - `bundle`: a Markdownify bundle of these very bytes (Option 1), reused instead of running Markdownify.
@@ -135,7 +150,8 @@ def extract_datasheet(source, fields, *, part_model: str | None = None, option: 
     media_type = media_type_of(raw)
     bundle = pathlib.Path(bundle) if bundle is not None else None
     option = option or choose_option(media_type, bundle)
-    loaded = fields if isinstance(fields, (str, pathlib.PurePath)) else tuple(fields)
+    fields_module.check_match(match)
+    loaded = fields if fields is None or isinstance(fields, (str, pathlib.PurePath)) else tuple(fields)
     if isinstance(loaded, (str, pathlib.PurePath)):
         loaded = pathlib.Path(loaded)
         fields_module.load(loaded)                         # fail here, on a bad field list, before any model call
@@ -149,7 +165,8 @@ def extract_datasheet(source, fields, *, part_model: str | None = None, option: 
             bundle = _bundle_with_raw(bundle, raw, pathlib.Path(scratch))
         if isinstance(reply, (str, pathlib.PurePath)):
             reply = json.loads(pathlib.Path(reply).read_text(encoding="utf-8"))
-        run = cli.extract(raw, loaded, option, model, part_model, run_dir, llm_model, bundle, reply)
+        run = cli.extract(raw, loaded, option, model, part_model, run_dir, llm_model, bundle, reply,
+                          keep_unlisted=keep_unlisted, match=match)
         if run.get("llm_error"):
             raise RuntimeError(f"the model call failed: {run['llm_error']} (events: {run.get('events')})")
         answer = cli.run_text(run_dir, url, "stated", retrieved_at, extension=raw.suffix.lower(), empty=True)

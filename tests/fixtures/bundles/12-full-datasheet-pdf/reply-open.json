@@ -1,0 +1,97 @@
+{
+  "part": {
+    "manufacturer": {
+      "value": "",
+      "raw": "",
+      "id": ""
+    },
+    "model": {
+      "value": "KM45-10",
+      "raw": "KM45-10",
+      "id": "heading-1"
+    }
+  },
+  "values": [
+    {
+      "key": "rated_voltage",
+      "label": "Rated voltage",
+      "value": "24",
+      "unit": "V",
+      "raw": "24 V",
+      "id": "table_cell-4",
+      "condition": ""
+    },
+    {
+      "key": "rated_torque",
+      "label": "Rated torque",
+      "value": "1.6",
+      "unit": "N·m",
+      "raw": "1.6 N·m",
+      "id": "table_cell-6",
+      "condition": "at 25 °C ambient, housing mounted on aluminium plate"
+    },
+    {
+      "key": "peak_torque",
+      "label": "Peak torque",
+      "value": "4.8",
+      "unit": "N·m",
+      "raw": "4.8 N·m",
+      "id": "table_cell-8",
+      "condition": ""
+    },
+    {
+      "key": "rated_speed",
+      "label": "Rated speed",
+      "value": "260",
+      "unit": "rpm",
+      "raw": "260 rpm",
+      "id": "table_cell-10",
+      "condition": ""
+    },
+    {
+      "key": "gear_ratio",
+      "label": "Gear ratio",
+      "value": "10",
+      "unit": ":1",
+      "raw": "10:1",
+      "id": "table_cell-12",
+      "condition": ""
+    },
+    {
+      "key": "weight",
+      "label": "Weight",
+      "value": "185",
+      "unit": "g",
+      "raw": "185 g",
+      "id": "table_cell-14",
+      "condition": ""
+    },
+    {
+      "key": "v_plus_min",
+      "label": "V+",
+      "value": "18",
+      "unit": "V",
+      "raw": "V+ (18-28 V)",
+      "id": "list_item-1",
+      "condition": "supply input range, lower bound"
+    },
+    {
+      "key": "v_plus_max",
+      "label": "V+",
+      "value": "28",
+      "unit": "V",
+      "raw": "V+ (18-28 V)",
+      "id": "list_item-1",
+      "condition": "supply input range, upper bound"
+    },
+    {
+      "key": "can_id",
+      "label": "CAN ID",
+      "value": "1",
+      "unit": "",
+      "raw": "CAN ID 1",
+      "id": "paragraph-3",
+      "condition": "factory default"
+    }
+  ]
+}

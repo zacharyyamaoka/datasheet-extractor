@@ -29,8 +29,8 @@ import re
 import subprocess
 
 from . import bind, text as text_reader
-from .fields import Field, by_key, label_found, unit_found
-from .option1 import fields_prompt
+from .fields import Field, by_key, check_match, label_found, loose_label_found, sheet_field, unit_found
+from .option1 import fields_prompt, open_prompt, open_schema
 from .values import Verdict, cross_check, normal, parse_value, squash, value_problems
 
 MAX_QUOTE = 500
@@ -92,10 +92,17 @@ IMAGE_RULES = """
 height (y), origin at the top-left. Tight around the value's own characters, not the whole row."""
 
 
-def output_schema(fields: tuple[Field, ...], images: bool) -> dict:
+def output_schema(fields: tuple[Field, ...], images: bool, unlisted: bool = False) -> dict:
+    """The reply's JSON schema. `unlisted` (or no fields): any key and any unit, and each value's printed `label`."""
     units = sorted({unit for field in fields for unit in field.units})
     named = {"type": "object", "additionalProperties": False, "required": ["value", "quote"],
              "properties": {"value": {"type": "string"}, "quote": {"type": "string"}}}
+    if unlisted or not fields:
+        where = {"quote": {"type": "string"}}
+        if images:
+            where.update({"page": {"type": "integer"},
+                          "box": {"type": "array", "items": {"type": "number"}, "minItems": 4, "maxItems": 4}})
+        return open_schema(named, where)
     value = {"key": {"type": "string", "enum": [field.key for field in fields]}, "value": {"type": "string"},
              "unit": {"type": "string", "enum": units}, "raw": {"type": "string"}, "condition": {"type": "string"},
              "quote": {"type": "string"}}
@@ -110,10 +117,16 @@ def output_schema(fields: tuple[Field, ...], images: bool) -> dict:
                                                       "required": sorted(value), "properties": value}}}}
 
 
-def build_prompt(fields: tuple[Field, ...], part_model: str | None, page_text: str | None, pages: int) -> str:
-    lines = ["# The part", f"- model: {part_model or 'the one this datasheet describes'}", "",
-             "# The keys (give only those the source states, in the unit labels listed)"]
-    lines += fields_prompt(fields)
+def build_prompt(fields: tuple[Field, ...], part_model: str | None, page_text: str | None, pages: int,
+                 unlisted: bool = False) -> str:
+    """The prompt. `unlisted` (or no fields): the reading-without-a-list lines (option1.open_prompt) too."""
+    lines = ["# The part", f"- model: {part_model or 'the one this datasheet describes'}", ""]
+    if fields:
+        lines += ["# The keys (give only those the source states, in the unit labels listed)"]
+        lines += fields_prompt(fields)
+    if unlisted or not fields:
+        lines += open_prompt(fields)
+        lines += ["- `quote`: as above, a verbatim span that holds the label and the value."]
     if page_text is None:
         lines += [IMAGE_RULES, "", f"# The source: the {pages} attached page image(s), page 1 first. Read the values off the images."]
     else:
@@ -178,7 +191,7 @@ def _unit_problems(field: Field, unit, raw: str, quote: str) -> list[str]:
         return [f"unit {unit!r} is not one of {list(field.units)}"]
     if field.key == "gear_ratio" or field.is_text or unit == "":
         return []
-    if unit_found(unit, raw) or unit_found(unit, quote):
+    if unit_found(unit, raw, field.sheet) or unit_found(unit, quote, field.sheet):
         return []
     return [f"neither raw {raw!r} nor the quote prints the unit {unit!r}"]
 
@@ -216,9 +229,33 @@ def _html_grounding(raw: str, quote: str, source: Source) -> list[dict]:
     return [{"html": grounding}]
 
 
-def check_value(row: dict, fields: dict[str, Field], source: Source, part_model: str | None) -> Verdict:
+def _lines_around(source: Source, page: int, quote: str) -> list[str]:
+    """match="loose"'s adjacent blocks on a page: the page's lines the quote spans, and the line before and after."""
+    lines = [squash(line) for line in source.pages[page - 1].splitlines() if line.strip()]
+    flat, starts, at = " ".join(lines), [], 0
+    for line in lines:
+        starts.append(at)
+        at += len(line) + 1
+    begin = flat.find(squash(quote))
+    if begin < 0:
+        return []
+    end = begin + len(squash(quote))
+    spanned = [n for n, start in enumerate(starts) if start < end and begin < start + len(lines[n])]
+    if not spanned:
+        return []
+    return lines[max(0, spanned[0] - 1):spanned[-1] + 2]
+
+
+def check_value(row: dict, fields: dict[str, Field], source: Source, part_model: str | None,
+                match: str = "label", sheet: Field | None = None) -> Verdict:
+    """One proposed value's verdict. `sheet`: the field a value outside the field list stands for
+    (fields.sheet_field), checked in its place. `match` (fields.MATCHES): "label" is robotparts' rule below;
+    "loose" a label (any synonym, any case, inside a word too) in the quote or the page lines around it, the unit
+    printed, no binding rule; "value_only" the quote on the page, raw in it and the value printed in raw."""
     key, printed = row.get("key"), str(row.get("value", "")).strip()
     unit, raw, quote = row.get("unit"), row.get("raw") or "", row.get("quote") or ""
+    if sheet is not None:
+        key, unit, fields = sheet.key, sheet.units[0], {**fields, sheet.key: sheet}
     condition = (row.get("condition") or "").strip() or None
     field = fields.get(key)
     images = source.media_type != "text/html"
@@ -239,8 +276,17 @@ def check_value(row: dict, fields: dict[str, Field], source: Source, part_model:
     reasons += where
     if value is not None:
         reasons += value_problems(field, value, printed, raw)
-    reasons += _unit_problems(field, unit, raw, quote)
-    if not label_found(field, quote):
+    if match != "value_only":
+        reasons += _unit_problems(field, unit, raw, quote)
+    if match == "value_only":
+        if unit not in field.units:
+            reasons.append(f"unit {unit!r} is not one of {list(field.units)}")
+    elif match == "loose":
+        around = _lines_around(source, page, quote) if page is not None and not where else []
+        if not any(loose_label_found(field, text) for text in [quote] + around):
+            reasons.append(f"no label of {key!r} (any of {list(field.words)[:4]}, loosely) in the quote or the page "
+                           "lines around it")
+    elif not label_found(field, quote):
         reasons.append(f"the quote carries none of {key!r}'s labels")
     elif value is not None and not where and not field.is_text:
         page_text = source.squashed[page - 1]
@@ -270,9 +316,33 @@ def check_part(row: dict | None, source: Source) -> dict | None:
             "verdict": "dropped" if reasons else "kept", "reasons": reasons}
 
 
-def judge(output: dict | None, fields: tuple[Field, ...], source: Source, part_model: str | None) -> tuple[list[Verdict], dict]:
+def _verdict(row: dict, lookup: dict[str, Field], source: Source, part_model: str | None, match: str,
+             unlisted: bool) -> Verdict:
+    """`check_value` for a listed key; for any other key, with `unlisted`, against its `sheet_field`."""
+    if row.get("key") in lookup or not unlisted:
+        verdict = check_value(row, lookup, source, part_model, match)
+    else:
+        sheet, why = sheet_field(row)
+        if sheet is None:
+            images = source.media_type != "text/html"
+            verdict = Verdict(str(row.get("key")), str(row.get("value", "")).strip(), row.get("unit"),
+                              row.get("raw") or "", (row.get("condition") or "").strip() or None, None,
+                              [{"page": row.get("page"), "box": row.get("box")}] if images else [], [why], row)
+        else:
+            verdict = check_value(row, lookup, source, part_model, match, sheet)
+        verdict.unlisted = True
+    verdict.match = match
+    return verdict
+
+
+def judge(output: dict | None, fields: tuple[Field, ...], source: Source, part_model: str | None, *,
+          match: str = "label", unlisted: bool = False) -> tuple[list[Verdict], dict]:
+    """As option1.judge: `unlisted` (or no fields) checks a value outside the field list against its printed label;
+    `match` how tightly a label must sit."""
+    check_match(match)
     lookup = by_key(fields)
-    verdicts = [check_value(row, lookup, source, part_model) for row in (output or {}).get("values") or []]
+    verdicts = [_verdict(row, lookup, source, part_model, match, unlisted or not fields)
+                for row in (output or {}).get("values") or []]
     cross_check(verdicts)
     part = (output or {}).get("part") or {}
     return verdicts, {"manufacturer": check_part(part.get("manufacturer"), source),

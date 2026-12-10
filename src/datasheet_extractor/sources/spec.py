@@ -340,6 +340,10 @@ def ats_of(text: str) -> dict[str, str]:
     return out
 
 
+MATCH_NOTES = {"loose": "kept at match=loose: a label near it, not bound to it",
+               "value_only": "kept at match=value_only: printed, its label not checked"}
+
+
 def as_stated(rows: list[dict], *, source_url: str | None, sha256: str | None, retrieved_at: str | None = None,
               manufacturer: str | None = None, model: str | None = None, media_type: str | None = None,
               name: str | None = None, extension: str | None = None, wheres: dict | None = None,
@@ -389,6 +393,9 @@ def as_stated(rows: list[dict], *, source_url: str | None, sha256: str | None, r
         found = (wheres or {}).get(row.get("id"))
         notes = [f"{column} column" if column else "", row.get("condition") or "", row.get("note") or "",
                  found.note if found is not None and found.note else ""]
+        # WHY say it in the file (docs/peps/0003-optional-fields-and-match.md): a value kept below match="label" was
+        # not tied to its label by the binding rule, and whoever reads the Spec later must be able to tell
+        notes.append(MATCH_NOTES.get(row.get("match"), ""))
         value = row.get("value")
         unit = row.get("unit")
         keyword = keyword_of(key)

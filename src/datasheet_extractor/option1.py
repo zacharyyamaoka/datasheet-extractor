@@ -36,7 +36,8 @@ import subprocess
 import time
 
 from . import bind
-from .fields import Field, by_key, label_found, unit_found, unit_only
+from .fields import (Field, by_key, check_match, label_found, loose_label_found, sheet_field, unit_found,
+                     unit_only)
 from .values import Verdict, cross_check, normal, parse_value, squash, value_problems
 
 MARKDOWNIFY = pathlib.Path("/home/bam/markdownify")
@@ -267,6 +268,17 @@ class Bundle:
         found = [self.label_before(block), self.label_left_of(block)]
         return [label for n, label in enumerate(found) if label is not None and label not in found[:n]]
 
+    def neighbours(self, block: dict) -> list[dict]:
+        """The text blocks (paragraph, list item, heading, table cell) right before and right after `block` in the
+        markdown: match="loose"'s adjacent blocks."""
+        texts = sorted((b for b in self.index["blocks"] if b.get("range")
+                        and b["type"] in ("paragraph", "list_item", "heading", "table_cell")),
+                       key=lambda b: (b["range"]["start"], b["range"]["end"]))
+        at = next((n for n, b in enumerate(texts) if b["id"] == block["id"]), None)
+        if at is None:
+            return []
+        return [texts[n] for n in (at - 1, at + 1) if 0 <= n < len(texts)]
+
     def table_of(self, cell_id: str) -> dict | None:
         return next((block for block in self.index["blocks"]
                      if block["type"] == "table" and cell_id in (block.get("children") or [])), None)
@@ -464,16 +476,22 @@ def _cell_value_problems(field: Field, value, unit: str, condition: str, raw: st
                 return []
             if printed:
                 return [] if unit in printed else [f"the number prints {printed[0]!r}, not the unit {unit!r}"]
-            if unit_found(unit, label_text) or unit_found(unit, text):
+            if unit_found(unit, label_text, field.sheet) or unit_found(unit, text, field.sheet):
                 return []
             return [f"the unit {unit!r} is printed neither at the number nor in its header {label_text!r}"]
     return [f"no number of raw {raw!r} is {value!r}"]
 
 
 def check_value(row: dict, fields: dict[str, Field], bundle: Bundle, part_model: str | None,
-                grids: dict) -> Verdict:
+                grids: dict, match: str = "label", sheet: Field | None = None) -> Verdict:
+    """One proposed value's verdict. `sheet`: the field a value outside the field list stands for
+    (fields.sheet_field), checked in its place: its key and canonical unit replace the model's. `match`
+    (fields.MATCHES) is how tightly its label must sit: "label" is the rule below; "loose" and "value_only" are
+    `_loose` and the early return after the value checks."""
     key, printed = row.get("key"), str(row.get("value", "")).strip()
     unit, raw, condition = row.get("unit"), row.get("raw") or "", (row.get("condition") or "").strip() or None
+    if sheet is not None:
+        key, unit, fields = sheet.key, sheet.units[0], {**fields, sheet.key: sheet}
     block_id = (row.get("id") or "").strip()
     reasons: list[str] = []
     cite, grounding, value = {"id": block_id}, [], None
@@ -502,8 +520,12 @@ def check_value(row: dict, fields: dict[str, Field], bundle: Bundle, part_model:
         reasons.append(f"raw {raw!r} is not inside {block_id}'s text {own[:120]!r}")
     if value is not None:
         reasons += value_problems(field, value, printed, plain(raw))
-    if reasons:
+    if reasons or match == "value_only":
+        # WHY value_only stops here (Zach, 2026-12-10: "how tightly to match"): the value is printed, in the cited
+        # block, as a number of its own; nothing says which quantity it is, and the row says it was not asked
         return Verdict(key, value, unit, raw, condition, cite, grounding, reasons, row)
+    if match == "loose":
+        return _loose(field, key, value, unit, raw, condition, cite, grounding, row, block, bundle, part_model, grids)
     if field.is_text:
         if not label_found(field, own) and not label_found(field, plain(raw)):
             # WHY the label-only block before it too (2026-12-10, JMC's 17-bit drawing: 'Insulation Class' then 'F',
@@ -592,6 +614,56 @@ def check_value(row: dict, fields: dict[str, Field], bundle: Bundle, part_model:
     return Verdict(key, value, unit, raw, condition, cite, grounding, reasons, row)
 
 
+def _loose(field: Field, key: str, value, unit: str, raw: str, condition: str | None, cite: dict, grounding: list,
+           row: dict, block: dict, bundle: Bundle, part_model: str | None, grids: dict) -> Verdict:
+    """match="loose": a label of the field (`loose_label_found`: any synonym, any case, inside a word too) anywhere in
+    the value's own block, its label-only blocks (`labels_near`) or the blocks right before and after it
+    (`neighbours`); for a table cell, anywhere in its row or its column headers. The unit, when it has one, printed
+    in any of those; in a table with one column (or row) per model, the cell's other header still names the part.
+    The binding rule (label right before the number, no other number between) is not applied."""
+    reasons: list[str] = []
+    own = bundle.printed(block)
+    if block["type"] == "table_cell" and bundle.table_of(block["id"]) is not None:
+        table = bundle.table_of(block["id"])
+        grid = grids.setdefault(table["id"], Grid.of(bundle, table))
+        row_texts, col_texts = grid.row_headers(block), grid.column_headers(block)
+        cite.update({"row": " / ".join(row_texts) or None, "column": " / ".join(col_texts) or None})
+        line = [grid.texts[other["id"]] for (r, _), other in sorted(grid.at.items()) if r == block["row"]
+                and other is not block]
+        on_row, on_col = any(loose_label_found(field, text) for text in line), \
+            any(loose_label_found(field, text) for text in col_texts)
+        if not (on_row or on_col or loose_label_found(field, own)):
+            reasons.append(f"no label of {key!r} (any of {list(field.words)[:4]}, loosely) in {block['id']}'s row "
+                           f"{' | '.join(line)!r} or its column header {' / '.join(col_texts)!r}")
+            return Verdict(key, value, unit, raw, condition, cite, grounding, reasons, row, match="loose")
+        nearby = [own] + line + col_texts
+        axes = [("column", col_texts)] if on_row and not on_col else [("row", row_texts)] if on_col and not on_row \
+            else [("row", row_texts), ("column", col_texts)]
+        for model_axis, model_texts in axes:
+            if len(grid.designations(model_axis)) < 2:
+                continue
+            cite["multi_model"] = True
+            if not part_model:
+                reasons.append(f"{table['id']} has one {model_axis} per model and no --part-model was given")
+            elif not model_named(part_model, model_texts):
+                reasons.append(f"{table['id']} has one {model_axis} per model, and this cell's {model_axis} header "
+                               f"{' / '.join(model_texts)!r} does not name {part_model!r}")
+    else:
+        near = bundle.labels_near(block) + [b for b in bundle.neighbours(block) if b not in bundle.labels_near(block)]
+        named = next((b for b in near if loose_label_found(field, bundle.printed(b))), None)
+        if not loose_label_found(field, own) and named is None:
+            reasons.append(f"no label of {key!r} (any of {list(field.words)[:4]}, loosely) in {block['id']}'s text "
+                           "or the blocks right before and after it")
+            return Verdict(key, value, unit, raw, condition, cite, grounding, reasons, row, match="loose")
+        nearby = [own] + [bundle.printed(b) for b in near]
+        if named is not None and not loose_label_found(field, own):
+            cite["label_id"], cite["row"] = named["id"], bundle.printed(named)
+    if unit and key != "gear_ratio" and not field.is_text and \
+            not any(unit_found(unit, text, field.sheet) for text in [plain(raw)] + nearby):
+        reasons.append(f"the unit {unit!r} is printed neither in raw {raw!r} nor near it")
+    return Verdict(key, value, unit, raw, condition, cite, grounding, reasons, row, match="loose")
+
+
 def check_part(row: dict | None, bundle: Bundle) -> dict | None:
     """The part's manufacturer or model as the source names it: raw must be inside the cited block."""
     if not row or not (row.get("value") or "").strip():
@@ -607,6 +679,24 @@ def check_part(row: dict | None, bundle: Bundle) -> dict | None:
     return {"value": row["value"], "raw": row.get("raw"), "cite": {"id": row.get("id")},
             "grounding": block.get("grounding") if block else [], "verdict": "dropped" if reasons else "kept",
             "reasons": reasons}
+
+
+def _verdict(row: dict, lookup: dict[str, Field], bundle: Bundle, part_model: str | None, grids: dict, match: str,
+             unlisted: bool) -> Verdict:
+    """`check_value` for a listed key; for any other key, with `unlisted`, against its `sheet_field`."""
+    if row.get("key") in lookup or not unlisted:
+        verdict = check_value(row, lookup, bundle, part_model, grids, match)
+    else:
+        sheet, why = sheet_field(row)
+        if sheet is None:
+            verdict = Verdict(str(row.get("key")), str(row.get("value", "")).strip(), row.get("unit"),
+                              row.get("raw") or "", (row.get("condition") or "").strip() or None,
+                              {"id": (row.get("id") or "").strip()}, [], [why], row)
+        else:
+            verdict = check_value(row, lookup, bundle, part_model, grids, match, sheet)
+        verdict.unlisted = True
+    verdict.match = match
+    return verdict
 
 
 SYSTEM_PROMPT = """You read manufacturers' datasheets. The datasheet below was converted to markdown, and every \
@@ -635,10 +725,13 @@ the raw text; "" when the source does not say.
 Reply with the JSON object only."""
 
 
-def output_schema(fields: tuple[Field, ...]) -> dict:
+def output_schema(fields: tuple[Field, ...], unlisted: bool = False) -> dict:
+    """The reply's JSON schema. `unlisted` (or no fields): any key and any unit, and each value's printed `label`."""
     units = sorted({unit for field in fields for unit in field.units})
     named = {"type": "object", "additionalProperties": False, "required": ["value", "raw", "id"],
              "properties": {"value": {"type": "string"}, "raw": {"type": "string"}, "id": {"type": "string"}}}
+    if unlisted or not fields:
+        return open_schema(named, {"id": {"type": "string"}})
     return {
         "type": "object", "additionalProperties": False, "required": ["part", "values"],
         "properties": {
@@ -658,6 +751,44 @@ def output_schema(fields: tuple[Field, ...]) -> dict:
         }}
 
 
+def open_schema(named: dict, where: dict) -> dict:
+    """The reply schema of a read without a field list, or with `keep_unlisted`: `label` beside every value, `key` and
+    `unit` free strings. `where` is the option's own location properties (Option 1 `id`; Option 2 `quote`, and `page`
+    and `box` on images)."""
+    value = {name: {"type": "string"} for name in ("key", "label", "value", "unit", "raw", "condition")}
+    value.update(where)
+    return {"type": "object", "additionalProperties": False, "required": ["part", "values"],
+            "properties": {
+                "part": {"type": "object", "additionalProperties": False, "required": ["manufacturer", "model"],
+                         "properties": {"manufacturer": named, "model": named}},
+                "values": {"type": "array", "items": {"type": "object", "additionalProperties": False,
+                                                      "required": sorted(value), "properties": value}}}}
+
+
+def open_prompt(fields: tuple[Field, ...]) -> list[str]:
+    """The prompt's lines for reading values outside a field list: all of them (no fields), or the others beside the
+    listed keys (`keep_unlisted`)."""
+    from .fields import UNIT_FORMS
+    units = ", ".join(repr(unit) for unit in UNIT_FORMS)
+    if fields:
+        lines = ["", "# Other values", "Beyond the keys above, also report every other value the source states for "
+                 "this part, one row per value, under its own name. For a key above, `label` is \"\"."]
+    else:
+        lines = ["# What to read: everything the source states", "No field list: report EVERY value the source "
+                 "states for this part (electrical, mechanical, thermal, environmental, interfaces, ratings), one "
+                 "row per value."]
+    return lines + [
+        "- `label`: the value's name exactly as the source prints it beside the value: the row label or column "
+        "header of its cell, or the words right before it (\"Rated Torque\", \"额定电压Rated Voltage(V)\"). A "
+        "program checks it is printed there; a value with no printed name is left out.",
+        "- `key`: that label in snake_case (\"rated_torque\"); for the two ends of a printed range, `<key>_min` and "
+        "`<key>_max` (two rows).",
+        f"- `unit`: one of these unit labels when it names the printed unit: {units}; else the unit exactly as "
+        "printed; \"\" for none.",
+        "- `value`: one number exactly as printed (no sign, no arithmetic, no unit conversion), or for a value that "
+        "is a name (\"CAN\", \"IP54\"), the name as printed."]
+
+
 def fields_prompt(fields: tuple[Field, ...]) -> list[str]:
     lines = []
     for field in fields:
@@ -673,10 +804,14 @@ def fields_prompt(fields: tuple[Field, ...]) -> list[str]:
     return lines
 
 
-def build_prompt(bundle: Bundle, fields: tuple[Field, ...], part_model: str | None) -> str:
-    lines = ["# The part", f"- model: {part_model or 'the one this datasheet describes'}", "",
-             "# The keys (give only those the text states, in the unit labels listed)"]
-    lines += fields_prompt(fields)
+def build_prompt(bundle: Bundle, fields: tuple[Field, ...], part_model: str | None, unlisted: bool = False) -> str:
+    """The prompt. `unlisted` (or no fields): the reading-without-a-list lines (`open_prompt`) too."""
+    lines = ["# The part", f"- model: {part_model or 'the one this datasheet describes'}", ""]
+    if fields:
+        lines += ["# The keys (give only those the text states, in the unit labels listed)"]
+        lines += fields_prompt(fields)
+    if unlisted or not fields:
+        lines += open_prompt(fields)
     lines += ["", "# The datasheet (markdown; ⟦id⟧ starts each block and table cell)", "", bundle.tagged()]
     from . import locate                          # WHY here: locate reads Bundle, so it imports this module
     if locate.ocr(bundle):
@@ -693,13 +828,22 @@ def build_prompt(bundle: Bundle, fields: tuple[Field, ...], part_model: str | No
     return "\n".join(lines) + "\n"
 
 
-def judge(output: dict | None, fields: tuple[Field, ...], bundle: Bundle, part_model: str | None) -> tuple[list[Verdict], dict]:
+def judge(output: dict | None, fields: tuple[Field, ...], bundle: Bundle, part_model: str | None, *,
+          match: str = "label", unlisted: bool = False) -> tuple[list[Verdict], dict]:
+    """Every proposed value's verdict, and the part's names. `unlisted` (or no fields at all): a value whose key is
+    not in the field list is checked against the label the sheet prints beside it (`sheet_field`) instead of being
+    dropped as not requested; `match` how tightly its label must sit (fields.MATCHES)."""
+    check_match(match)
     rows = list((output or {}).get("values") or [])
     from . import locate                          # WHY here: locate reads Bundle, so it imports this module
     lookup, grids = by_key(fields), {}
-    verdicts = [check_value(row, lookup, bundle, part_model, grids) for row in rows]
+    verdicts = [_verdict(row, lookup, bundle, part_model, grids, match, unlisted or not fields) for row in rows]
     cross_check(verdicts)
     locate.attach(verdicts, bundle)
+    for verdict in verdicts:
+        # a sheet value's printed label is its `raw=` in the source file when no label cell was read
+        if verdict.unlisted and verdict.cite is not None and not verdict.cite.get("label"):
+            verdict.cite["label"] = " ".join(str(verdict.proposed.get("label") or "").split()) or None
     part = (output or {}).get("part") or {}
     return verdicts, {"manufacturer": check_part(part.get("manufacturer"), bundle),
                       "model": check_part(part.get("model"), bundle)}

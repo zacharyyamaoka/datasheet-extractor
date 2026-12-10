@@ -27,8 +27,14 @@ print(result.name, len(result.rows), "kept,", len(result.dropped), "dropped")
 result.write(Path("~/robotparts/user/parts/<part>/sources").expanduser())   # <name>.py + <name>.pdf, never over one
 ```
 
-- **`fields`** — a fields.json path or fields already loaded; the keys the file may hold
-  ([Write a field list](write-a-field-list.md)).
+- **`fields`** — optional. Left out (`None`), every value the sheet prints, each under its printed label as a
+  snake_case key and kept only when that label is printed beside it. A fields.json path or fields already loaded: those
+  keys, each checked against its labels and synonyms ([Write a field list](write-a-field-list.md));
+  `keep_unlisted=True` keeps the rest too, marked `unlisted` in values.json.
+- **`match`** — how tightly a value's label must sit: `"label"` (default: right beside it, by the binding rule),
+  `"loose"` (a label anywhere in its block or the next, any case, inside a word too), `"value_only"` (the value just
+  has to be printed where the model says; its `Spec` note says so). Gallery: [07 · No field list, or
+  one](../gallery/plot_07_no_field_list.md); decision: [PEP 0003](../peps/0003-optional-fields-and-match.md).
 - **`part_model`** — the model to read in a table with one column (or row) per model.
 - **`option`** — left out, it is picked: a Markdownify `bundle` given → 1; a web page → 2; a PDF or an image with
   Markdownify on this machine → 1; a PDF without it → 2; an image without it is refused (Option 2 drops every image

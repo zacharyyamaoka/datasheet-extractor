@@ -19,11 +19,16 @@ unit), each linked to the exact spot on the page where it is printed.
 - Example: a sheet prints "Red: V+ (18-28 V)" in its wiring list. The model offers it as `voltage_min` /
   `voltage_max`; the check drops both, because no "voltage" label sits beside it. Nothing unverified gets through.
 
-**What you tell it:** the list of fields you care about, e.g. `fields/actuator.json` for robot actuators.
+**What you tell it:** optionally, a field list. None: everything the sheet prints, each under its own printed name. A
+list (e.g. `fields/actuator.json` for robot actuators): those fields first, each checked against its labels and
+synonyms; `keep_unlisted=True` keeps the rest too.
+
+**How strict:** `match="label"` (default: the label right beside the value) · `"loose"` (a label anywhere near it,
+any case) · `"value_only"` (the value just has to be printed).
 
 **Ways to use it**
 
-- **In Python or the terminal** — `extract_datasheet(Source.from_file(path), fields)`, or `extract datasheet <file>`:
+- **In Python or the terminal** — `extract_datasheet(Source.from_file(path))`, or `extract datasheet <file>`:
   one datasheet in, its checked values out as a ready-to-save Python file.
 - **The Sources app** — `extract serve`: add files and URLs, then review each value beside its highlighted spot on the
   page before you publish.
@@ -43,19 +48,31 @@ It runs on your logged-in `claude` or `codex` CLI, no API key. How the pieces fi
 pip install "datasheet-extractor @ git+https://github.com/zacharyyamaoka/datasheet-extractor"
 ```
 
-From a checkout: `uv sync`. Running an extraction also needs poppler (`pdftotext`, `pdftoppm`), a logged-in
-`claude` or `codex` CLI, and, for Option 1, a [Markdownify](https://github.com/zacharyyamaoka/markdownify) checkout
-at `/home/bam/markdownify`. Checking a recorded reply (below) needs none of them.
+To read a new sheet it also needs a logged-in `claude` (or `codex`) CLI and poppler (`pdftotext`, `pdftoppm`). With a
+[Markdownify](https://github.com/zacharyyamaoka/markdownify) checkout on the machine, PDFs and page images go through
+it first, which reads tables better; without one, PDFs and web pages are read directly. Replaying a recorded reply
+(the quick start below) needs none of them.
 <!-- --8<-- [end:install] -->
 
 ## Quick start
 
 <!-- --8<-- [start:quickstart] -->
-**The way in: a source and a field list in, its robotparts source file out.** `extract_datasheet` asks the model once,
-checks every value against the source, and returns the file (`source = Source(...)` pinning the raw bytes by sha256,
-then `datasheet = Datasheet(source, key=Spec(value, unit, raw="label as printed", at=PageBox(...)))`). Here the model's reply is a
-recorded one (`reply=`, a committed fixture), so it runs with no model and no network; drop `reply=` to ask the
-logged-in `claude` CLI:
+**One call: a source in, its datasheet file out.** It asks the model once, checks every value against the source, and
+returns a ready-to-save Python file:
+
+```py
+from source_capture import Source
+
+from datasheet_extractor import extract_datasheet
+
+result = extract_datasheet(Source.from_file("datasheet.pdf"))    # every value the sheet prints
+print(result.text)
+```
+
+Ask for your own names with a field list, and pick how strict the check is:
+`extract_datasheet(Source.from_file("datasheet.pdf"), "fields/actuator.json", keep_unlisted=True, match="loose")`.
+
+**Try it with no model.** This replays a recorded reply for a sample sheet (`reply=`), so it runs offline:
 
 ```python
 from pathlib import Path
@@ -72,8 +89,28 @@ print(len(result.rows), "kept,", len(result.dropped), "dropped")
 # result.write(part_folder / "sources")                        # <name>.py beside a copy of the raw file
 ```
 
-On a new source, from the shell (Option 1 or 2 is picked from the file's type; `--write DIR` saves it):
-`uv run extract datasheet datasheet.pdf --fields fields/actuator.json --part-model KM45-10`.
+It prints the file: the source pinned by its sha256, then one `Spec` per checked value, with the label as printed
+and where on the page it is:
+
+```python
+source = Source(
+    "KM45-10 — PDF",
+    kind="manufacturer",
+    role="datasheet",
+    file="source_datasheet.pdf",
+    sha256="a7a86c0290a740509879e2623dc8099df0152112a8ee03b36068b83c5d365802",
+)
+
+datasheet = Datasheet(source,
+    nominal_voltage=Spec(24, "V", raw="Rated voltage", at=PageBox(1, .2218, .1941, .0355, .0124)),
+    peak_torque=Spec(4.8, "N·m", raw="Peak torque", at=PageBox(1, .2218, .2424, .0621, .0124)),
+    mass=Spec(185, "g", raw="Weight", at=PageBox(1, .2218, .3163, .0445, .0124)),
+    ...
+)
+7 kept, 2 dropped
+```
+
+From the shell: `extract datasheet datasheet.pdf` (add `--fields`, `--keep-unlisted`, `--match`, `--write DIR`).
 <!-- --8<-- [end:quickstart] -->
 
 ## Scope
@@ -81,8 +118,8 @@ On a new source, from the shell (Option 1 or 2 is picked from the file's type; `
 <!-- --8<-- [start:scope] -->
 **In scope:**
 
-- Reading the values a datasheet states for a given field list, each checked against the source by code and kept
-  or dropped with its reasons — never silently left out.
+- Reading the values a datasheet states, for a field list or (with none) everything it prints, each checked against
+  the source by code and kept or dropped with its reasons — never silently left out.
 - Locating each kept value: the cited cell or block, then the words that print it (`raw_grounding`), written as a
   [source_capture](https://github.com/zacharyyamaoka/source_capture) selector.
 - The Sources app: queue, review beside the source, publish per product; Copy as Spec for robotparts.
@@ -116,6 +153,7 @@ One record per real decision, in [`docs/peps/`](docs/peps/) (newest first; all o
 [docs site](https://zacharyyamaoka.github.io/datasheet-extractor/peps/)).
 
 <!-- package-graph:decisions — generated from docs/peps frontmatter by tools/package_graph.py -->
+- [0003 · The field list is optional context, and how tightly a value must sit by its label is a knob](docs/peps/0003-optional-fields-and-match.md) — accepted, 2026-12-10
 - [0002 · Source in, datasheet .py out: one call, held by three gates](docs/peps/0002-source-in-datasheet-out.md) — accepted, 2026-12-10
 - [0001 · datasheet-extractor follows the package standard (package_template)](docs/peps/0001-adopt-the-package-standard.md) — accepted, 2026-12-10
 <!-- /package-graph:decisions -->

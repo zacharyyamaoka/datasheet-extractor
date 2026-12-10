@@ -121,6 +121,11 @@ class Verdict:
     # and not found; written to values.json only once looked for (`located`), i.e. Option 1 and open mode.
     raw_grounding: list | None = None
     located: bool = False
+    # A value outside the field list, checked against the label the sheet prints (fields.sheet_field), and the match
+    # level it was checked at (fields.MATCHES). Written to values.json only when not the defaults, so a run with a
+    # field list at match="label" writes what it always did.
+    unlisted: bool = False
+    match: str = "label"
 
     @property
     def kept(self) -> bool:
@@ -137,6 +142,10 @@ class Verdict:
         if self.located:
             row["raw_grounding"] = self.raw_grounding
         row.update({"verdict": "kept" if self.kept else "dropped", "reasons": self.reasons, "proposed": self.proposed})
+        if self.unlisted:
+            row["unlisted"] = True
+        if self.match != "label":
+            row["match"] = self.match
         return row
 
 
@@ -210,14 +219,19 @@ def assign_ids(rows: list[tuple[str, dict, str]]) -> None:
 
 
 def document(source: dict, pipeline: str, model: str | None, part: dict, verdicts: list[Verdict],
-             checked=None) -> dict:
-    """`checked`: the Option 2 `Source`, to place a part's quote on a page for its id."""
+             checked=None, read: dict | None = None) -> dict:
+    """`checked`: the Option 2 `Source`, to place a part's quote on a page for its id. `read`: how the run read the
+    sheet when not the default (`{"fields": "none" | "listed" | "listed+unlisted", "match": ...}`), as
+    `extractor.read`."""
     rows = [verdict.to_dict() for verdict in verdicts]
     part = {name: (dict(entry) if entry else entry) for name, entry in part.items()}
     ids = [(verdict.key, row, _place(verdict.cite, verdict.proposed)) for verdict, row in zip(verdicts, rows)]
     ids += [(f"part.{name}", entry, _place(entry.get("cite"), None, checked, entry.get("quote") or ""))
             for name, entry in part.items() if entry]
     assign_ids(ids)
+    extractor = {"tool": TOOL, "version": VERSION, "model": model, "pipeline": pipeline}
+    if read:
+        extractor["read"] = read
     return {"schema": SCHEMA, "source": source,
-            "extractor": {"tool": TOOL, "version": VERSION, "model": model, "pipeline": pipeline},
+            "extractor": extractor,
             "part": part, "values": rows}

@@ -27,7 +27,7 @@ from .. import option1
 EDITABLE = ("key", "value", "unit", "raw", "condition", "grounding")
 OPS = ("edit", "reject", "restore", "add", "assign", "unassign", "map")
 _AI_FIELDS = ("key", "value", "unit", "raw", "condition", "cite", "grounding", "raw_grounding", "verdict", "reasons",
-              "part_models")
+              "part_models", "unlisted", "match")
 
 
 def value_ids(values: dict | None, review: dict | None = None) -> set[str]:

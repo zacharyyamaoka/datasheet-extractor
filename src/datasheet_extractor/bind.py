@@ -379,7 +379,8 @@ def _place_problem(key: str, number: Number, cell: Cell, note: str, text: str) -
     return f"{shown!r} mixes sizes, ranges or alternatives, so its numbers cannot be read one by one"
 
 
-def _unit_problem(key: str, unit, cell: Cell, number: Number, binding: Binding, text: str) -> str | None:
+def _unit_problem(key: str, unit, cell: Cell, number: Number, binding: Binding, text: str,
+                  literal: bool = False) -> str | None:
     own = cell.units[cell.numbers.index(number)]
     printed = sorted(own)
     if key == "gear_ratio" or unit == "":
@@ -387,7 +388,7 @@ def _unit_problem(key: str, unit, cell: Cell, number: Number, binding: Binding, 
     if printed:
         return None if unit in own else f"the number prints {printed[0]!r}, not the unit {unit!r}"
     start, end = binding.region
-    if unit_found(unit, text[start:end]):
+    if unit_found(unit, text[start:end], literal):
         return None
     return f"the unit {unit!r} is printed neither at the number nor in its label"
 
@@ -478,6 +479,8 @@ def read(key: str, value, unit, note: str | None, raw: str, quote: str, page: st
     if not text or not raw_text:
         return Reading([])
     cells, labels, reasons = cells_in(text), labels_in(text, entries), []
+    # a sheet field's unit may be one UNIT_FORMS does not know: found by its printed spelling (fields.unit_found)
+    literal = any(item.key == key and item.sheet for item in entries)
     position = text.find(raw_text)
     while position >= 0:
         for cell in cells:
@@ -493,7 +496,7 @@ def read(key: str, value, unit, note: str | None, raw: str, quote: str, page: st
                                    (f"its label names {named}" if binding.keys else binding.why))
                     continue
                 problem = (_place_problem(key, number, cell, note or "", text)
-                           or _unit_problem(key, unit, cell, number, binding, text)
+                           or _unit_problem(key, unit, cell, number, binding, text, literal)
                            or (_page_problem(text, cell, binding, page, zones, model) if page
                                else _designation_problem(text, 0, cell, binding, model)))
                 if problem is None:

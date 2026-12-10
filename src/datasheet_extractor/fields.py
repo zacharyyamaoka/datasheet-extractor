@@ -17,6 +17,7 @@ import dataclasses
 import json
 import pathlib
 import re
+import unicodedata
 
 _SEP = r"\s*[·.*•⋅∙\-]?\s*"
 _SQ = r"\s*(?:²|\^?2)"
@@ -131,6 +132,9 @@ class Field:
     definition: str = ""
     marks: tuple[str, ...] = ()
     allowed: tuple[str, ...] = ()    # for a text field: the names a value may use
+    # A field made from what the sheet prints (`sheet_field`), not from a field list: its one label is the label the
+    # model cited, and a unit outside UNIT_FORMS is found by its printed spelling (`unit_found(..., literal=True)`).
+    sheet: bool = False
 
     @property
     def is_text(self) -> bool:
@@ -168,10 +172,14 @@ def dump(fields: tuple[Field, ...]) -> list[dict]:
     return rows
 
 
-def unit_found(unit: str, text: str) -> bool:
+def unit_found(unit: str, text: str, literal: bool = False) -> bool:
+    """The text prints `unit` (one of UNIT_FORMS' spellings). `literal` (a sheet field's unit): a unit UNIT_FORMS does
+    not know is found by its own spelling, not glued to letters on either side ('VAC' in '90-132 VAC')."""
     if unit == "":
         return True
     pattern = UNIT_FORMS.get(unit)
+    if pattern is None and literal:
+        pattern = r"(?<![A-Za-z])" + re.escape(unit) + r"(?![A-Za-z])"
     return bool(pattern and re.search(pattern, text))
 
 
@@ -182,3 +190,74 @@ def label_found(field: Field, text: str) -> bool:
 
 def by_key(fields: tuple[Field, ...]) -> dict[str, Field]:
     return {field.key: field for field in fields}
+
+
+# --- reading without a field list, and how tightly a label must sit (docs/peps/0003-optional-fields-and-match.md) ---
+
+MATCHES = ("label", "loose", "value_only")
+
+
+def check_match(match: str) -> str:
+    """`match` itself, or ValueError naming the three levels."""
+    if match not in MATCHES:
+        raise ValueError(f"match is one of {', '.join(MATCHES)}, not {match!r}")
+    return match
+
+
+def canonical_unit(unit: str) -> str:
+    """The UNIT_FORMS name a printed unit spells ('Nm' → 'N·m', 'VDC' → 'V', '℃' → '°C'), else the unit as given.
+    WHY: a sheet field's unit is the model's copy of what is printed; the checker and robotparts read the canonical
+    names, and a unit that is one of them reads the same whichever spelling the sheet uses."""
+    unit = (unit or "").strip()
+    if not unit or unit in UNIT_FORMS:
+        return unit
+    for name, pattern in UNIT_FORMS.items():
+        if re.fullmatch(pattern, unit):
+            return name
+    return unit
+
+
+def slug(label: str) -> str:
+    """A printed label as a snake_case key: its ASCII words when it has any ('额定电压Rated Voltage(V)' →
+    `rated_voltage`), else its own words; a unit in brackets is dropped ('Rated Torque (N·m)' → `rated_torque`), a
+    bracketed word is kept ('RIPPLE & NOISE (max.)' → `ripple_noise_max`)."""
+    text = unicodedata.normalize("NFKC", label or "")
+    text = re.sub(r"[(\[（]([^)\]）]*)[)\]）]", lambda m: " " if unit_only(m.group(1)) or not m.group(1).strip()
+                  else f" {m.group(1)} ", text)
+    words = re.findall(r"[a-z0-9]+", text.lower())
+    if not words:
+        words = re.findall(r"\w+", text.lower())
+    return "_".join(words) or "unnamed"
+
+
+def sheet_field(row: dict) -> tuple[Field | None, str | None]:
+    """The field a value outside the field list stands for, made from what the model says the sheet prints: (field,
+    None), or (None, why not). Its key is the cited label's `slug` (plus `_min` / `_max` when the model's key ends so:
+    the two ends of a printed range), never the model's own name for it; its one label is the cited label; its unit
+    the model's, canonical (`canonical_unit`); a value with a letter in it is a name (kind text), else a number.
+    WHY the key from the label: a key is a claim about what the value is, and only the label is checked against the
+    source; the model calling 'Weight' `mass` would be a claim nothing checked."""
+    label = " ".join(str(row.get("label") or "").split())
+    if not label:
+        return None, "no label: a value outside the field list needs the label the source prints beside it"
+    key = slug(label)
+    named = str(row.get("key") or "")
+    for end in ("_min", "_max"):
+        if named.endswith(end) and not key.endswith(end):
+            key += end
+    printed = str(row.get("value", "")).strip()
+    text = bool(re.search(r"[^\W\d_]", printed))
+    return Field(key=key, labels=(label_pattern(label),), words=(label,), units=(canonical_unit(row.get("unit")),),
+                 kind="text" if text else "number", per_model=False, sheet=True), None
+
+
+def _flat(text: str) -> str:
+    return re.sub(r"[\s\-_.·:]+", "", unicodedata.normalize("NFKC", text or "").lower())
+
+
+def loose_label_found(field: Field, text: str) -> bool:
+    """match="loose": one of the field's words (any synonym) inside the text, in any case, spaces, hyphens, dots and
+    colons ignored, inside a word too ('weight' in 'Motorweight'), or one of its marks."""
+    flat = _flat(text)
+    return any(_flat(word) and _flat(word) in flat for word in field.words) or \
+        any(re.search(mark, text) for mark in field.marks)
