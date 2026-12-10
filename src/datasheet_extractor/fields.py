@@ -27,7 +27,7 @@ UNIT_FORMS: dict[str, str] = {
     "mN·m": rf"(?<![A-Za-z])mN{_SEP}m(?![A-Za-z/])",
     "rpm": r"(?i)(?<![a-z])(?:rpm|r/min|rev/min|r\.p\.m\.?)(?![a-z])|转/分",
     "rad/s": r"(?i)(?<![a-z])rad\s*/\s*s(?![a-z])",
-    "deg/s": r"(?i)(?:(?<![a-z])deg|°)\s*/\s*s(?![a-z])",
+    "deg/s": r"(?i)(?:(?<![a-z])deg|[°˚º])\s*/\s*s(?![a-z])",
     ":1": r"\d\s*[:：]\s*\d",
     "kg": r"(?i)(?<![a-z])kg(?![a-z])|千克|公斤",
     "g": rf"(?<![A-Za-z])[gG](?![A-Za-z]|{_SEP}[cm]m)|(?i:(?<![a-z])grams?(?![a-z]))|克",
@@ -36,7 +36,7 @@ UNIT_FORMS: dict[str, str] = {
     "V": r"(?<![A-Za-z])V(?:DC|dc|AC|ac)?(?![A-Za-z0-9])|\(\s*v\s*\)|(?<=\d)\s?v(?![A-Za-z0-9])|伏",
     "W": r"(?<![A-Za-z])W(?![A-Za-z0-9])|瓦",
     "arcmin": r"(?i)arc\s*-?\s*min|′|(?<=\d)\s*'|角分|弧分",
-    "deg": r"(?i)(?<![a-z])deg(?:rees?)?(?![a-z/])|°(?!\s*/|\s*C)",
+    "deg": r"(?i)(?<![a-z])deg(?:rees?)?(?![a-z/])|[°˚º](?!\s*/|\s*[CF])",
     "rad": r"(?i)(?<![a-z])rad(?![a-z/])",
     "mrad": r"(?i)(?<![a-z])mrad(?![a-z/])",
     "kg·m²": rf"(?i)(?<![a-z])kg{_SEP}m{_SQ}",
@@ -66,6 +66,13 @@ UNIT_FORMS: dict[str, str] = {
     "µm": r"µm|μm|(?i:(?<![a-z])um(?![a-z]))",
     "°C": r"°\s*C|℃",
     "mH": r"(?i)(?<![a-z])mh(?![a-z])",
+    # Imperial spellings a maker prints beside the metric value ('5 kg / 11 lbs', '850 mm / 33.5 in'): known as units so
+    # such a cell reads as one value in two units (bind.py `dual`), never as values at several conditions.
+    "lb": r"(?<=\d)\s?lbs?(?![A-Za-z])",
+    "in": r"(?<=\d)\s?(?:in(?:ch(?:es)?)?|\")(?![A-Za-z])",
+    "ft": r"(?<=\d)\s?ft(?![A-Za-z])",
+    "oz": r"(?<=\d)\s?oz(?![A-Za-z])",
+    "°F": r"°\s*F(?![A-Za-z])|℉",
 }
 DIAMETER_MARKS = "ΦφФф⌀Øø"
 

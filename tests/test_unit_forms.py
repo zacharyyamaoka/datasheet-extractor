@@ -24,3 +24,14 @@ def test_a_unit_is_found_where_it_is_printed(unit, printed):
 ])
 def test_a_unit_letter_in_prose_or_another_unit_is_not_the_unit(unit, prose):
     assert not unit_found(unit, prose)
+
+
+def test_a_metric_value_beside_its_imperial_twin_is_one_value_in_two_units():
+    """'5 kg / 11 lbs' (UR's tech sheet) is the payload in two units, not payloads at two conditions."""
+    from datasheet_extractor.bind import cells_in
+    for text in ("Payload 5 kg / 11 lbs", "Reach 850 mm / 33.5 in"):
+        assert [cell.kind for cell in cells_in(text)] == ["dual"], text
+
+
+def test_a_ring_above_or_ordinal_sign_reads_as_degrees():
+    assert unit_found("deg/s", "Base ± 180˚/s") and unit_found("deg/s", "180º/s") and unit_found("deg", "± 360˚")
