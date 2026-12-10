@@ -12,7 +12,7 @@ dependencies = [
     # WHY named though pdfplumber already brings them: locate reads an OCR'd page's ink (src/datasheet_extractor/ink.py)
     "pillow>=12",
     "pypdfium2>=4",
-    "source-msgs",
+    "source-capture",
 ]
 
 [build-system]
@@ -25,11 +25,10 @@ dev = [
 ]
 
 [tool.uv.sources]
-# WHY source_msgs (source-highlighter PEP 0001, stdlib only): a value's `where` is written with its selectors' own
-# compact(), so what Copy as Spec emits is what robotparts' test_every_where_is_a_source_msgs_selector parses.
-# Pinned to a tag of its own repo since it was split out of source-highlighter's packages/source_msgs (2026-12-10);
-# a consumer also installing source-capture must pin it at the matching tag (they reference each other by tag).
-source-msgs = { git = "https://github.com/zacharyyamaoka/source_msgs", tag = "v0.2" }
+# WHY source_capture (core only, stdlib; source-highlighter PEP 0001 §9): a value's `where` is written with its
+# selectors' own compact(), so what Copy as Spec emits is what robotparts' test_every_where_is_a_source_capture_selector parses.
+# The selectors moved there from source_msgs (archived) on 2026-12-10. No `capture` extra: nothing here captures.
+source-capture = { git = "https://github.com/zacharyyamaoka/source_capture", tag = "v0.3" }
 
 [project.scripts]
 extract = "datasheet_extractor.cli:main"

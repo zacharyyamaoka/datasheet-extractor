@@ -4,7 +4,7 @@ clock; `server.App.as_spec` and `extract as-spec` feed them.
 - **Source file** (`as_stated`, the default): a whole `user/parts/<id>/sources/<name>.py`, robot_models' form since
   2026-11-17 (PEP 0003): a `Source(...)` header that pins the raw file by sha256, then `values = <Type>(key=Stated(
   value, unit, as_written, where=...), ...)`. `as_written` is the label as the source prints it; `where` is a
-  source_msgs selector for the words that print the value (locate.py), or for the cited cell when they were not
+  source_capture selector for the words that print the value (locate.py), or for the cited cell when they were not
   located, and the value's note says so.
 - **Spec lines** (`as_spec`, `--spec`): `"key": Spec(...)` entries for a catalogue `parts/<id>/part.py`'s
   `specs={...}`. robotparts' `Spec` has no `where` field yet, so the selector rides in the note (`where page=1&…`).
@@ -330,7 +330,7 @@ def as_stated(rows: list[dict], *, source_url: str | None, sha256: str | None, r
     read_with = f" ({tool['model']})" if tool.get("model") else ""
     about = (f"Read by {by}{read_with}: every value checked against the source by its checker and not rejected in "
              f"review (the Sources app's Copy as Spec). Each `where` marks the words that print the value in "
-             f"{name}{extension}, the file the sha256 below pins (a source_msgs selector); a value marked only by its "
+             f"{name}{extension}, the file the sha256 below pins (a source_capture selector); a value marked only by its "
              f"line or cell says so in its note.")
     lines = ['"""' + f"{subject}, as the {what}" + (f" on {host}" if host else "") + " prints it.", "",
              *textwrap.wrap(about, 116), '"""']

@@ -3,7 +3,7 @@ through the checker (no model call) over real Markdownify bundles of the synthet
 (tests/fixtures/bundles/README.md): a PDF table, an image of the same table, an image of a spec list, a web page with
 the table, a web page whose '24 V' is printed twice, and a prose paragraph.
 
-Every `where` must parse with source_msgs, and what it marks must be exactly the value's words:
+Every `where` must parse with source_capture, and what it marks must be exactly the value's words:
 - a PDF box is checked against the PDF's own text layer (pdfplumber, an oracle independent of Markdownify's index);
 - an image box against its twin PDF's text layer (the harness printed the PDF and took the image from one layout) and
   against the image's own ink (no edge runs through a glyph); the bundle's word boxes are OCR's estimates, so they
@@ -21,7 +21,7 @@ import unicodedata
 
 import pdfplumber
 import pytest
-from source_msgs import PageBox, TextQuote, parse
+from source_capture import PageBox, TextQuote, parse
 
 from datasheet_extractor import fields as fields_module
 from datasheet_extractor import locate, option1

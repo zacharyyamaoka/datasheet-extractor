@@ -30,7 +30,7 @@ words the ink cannot tell apart is marked as the line, and its note says so.
 - **Spec lines** (`--spec`): `"key": Spec(...)` lines for a catalogue `parts/<id>` file's `specs={...}`. robotparts'
   `Spec` has no `where` field yet, so the selector rides in the note (`where page=1&xywh=…`) until it does.
 
-Every `where` is written with source_msgs' own selectors (source-highlighter PEP 0001), so it parses wherever robotparts
+Every `where` is written with source_capture's own selectors (source-highlighter PEP 0001 §9; formerly source_msgs), so it parses wherever robotparts
 checks one. `source_kind` comes from robotparts' `makers.toml` (read at each call): a host on a maker's domain is
 `manufacturer`, a known shop (aifitlab, alibaba, aliexpress, omc-stepperonline) a `retailer`, anything else keeps a
 `# TODO`. With `--products robotparts:/home/bam/robotparts` the product list holds Zach's own parts (`user/parts`, read

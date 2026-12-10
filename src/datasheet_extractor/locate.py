@@ -7,7 +7,7 @@ block's own words exactly once; printed twice there, or not at all, the value is
 block's location (the same rule as the Source Highlighter's: several matches are reported, never picked from).
 
     raw_grounding(bundle, block, raw)  -> [Location, ...] (one per line of the value's words) | None
-    where(bundle, row)                 -> Where: a source_msgs compact selector for the value, and how it was found
+    where(bundle, row)                 -> Where: a source_capture compact selector for the value, and how it was found
     label_text(bundle, block_ids)      -> the label as the source prints it (a Stated's `as_written`)
 
 WHY (Zach, 2026-11-24): "when I click that I want to basically be taken directly not just to the page, but see
@@ -29,13 +29,13 @@ import sys
 from html.parser import HTMLParser
 
 try:
-    from source_msgs import PageBox, TextPosition, TextQuote, XPath
+    from source_capture import PageBox, TextPosition, TextQuote, XPath
 except ImportError:
     # WHY a fallback onto the sibling checkout: code run from another project's environment (tests/sources_journey.py
-    # runs in markdownify's) imports this package from src/ without its dependencies; source_msgs is stdlib-only, and
-    # the checkout is the code uv.lock pins. SOURCE_MSGS_SRC overrides.
-    sys.path.append(os.environ.get("SOURCE_MSGS_SRC", "/home/bam/source_msgs/src"))
-    from source_msgs import PageBox, TextPosition, TextQuote, XPath
+    # runs in markdownify's) imports this package from src/ without its dependencies; source_capture's core (Source +
+    # selectors) is stdlib-only, and the checkout is the code uv.lock pins. SOURCE_CAPTURE_SRC overrides.
+    sys.path.append(os.environ.get("SOURCE_CAPTURE_SRC", "/home/bam/source_capture/src"))
+    from source_capture import PageBox, TextPosition, TextQuote, XPath
 
 from . import ink, option1
 
@@ -47,7 +47,7 @@ MAX_CONTEXT_WORDS = 12
 
 @dataclasses.dataclass(frozen=True)
 class Where:
-    """A value's location as one source_msgs compact selector, and what it marks.
+    """A value's location as one source_capture compact selector, and what it marks.
 
     - `selector`: `page=N&xywh=percent:x,y,w,h` (PDF, image), `text=prefix-,exact,-suffix` (a web page), `char=a,b`
       (a web page whose quote is not unique: code points into the pinned bytes), `xpath=…` (a web page's cited cell),

@@ -298,7 +298,7 @@ dependencies = [
     { name = "pdfplumber" },
     { name = "pillow" },
     { name = "pypdfium2" },
-    { name = "source-msgs" },
+    { name = "source-capture" },
 ]
 
 [package.dev-dependencies]
@@ -311,7 +311,7 @@ requires-dist = [
     { name = "pdfplumber", specifier = ">=0.11.10" },
     { name = "pillow", specifier = ">=12" },
     { name = "pypdfium2", specifier = ">=4" },
-    { name = "source-msgs", git = "https://github.com/zacharyyamaoka/source_msgs?tag=v0.2" },
+    { name = "source-capture", git = "https://github.com/zacharyyamaoka/source_capture?tag=v0.3" },
 ]
 
 [package.metadata.requires-dev]
@@ -512,6 +512,6 @@ wheels = [
 ]
 
 [[package]]
-name = "source-msgs"
-version = "0.2.0"
-source = { git = "https://github.com/zacharyyamaoka/source_msgs?tag=v0.2#9a9027cfaa5db2b930881bc2a75e10b604ea138a" }
+name = "source-capture"
+version = "0.3.0"
+source = { git = "https://github.com/zacharyyamaoka/source_capture?tag=v0.3#a21539809137214ce5e658711811cfe20c0fb6af" }

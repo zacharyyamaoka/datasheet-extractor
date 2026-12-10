@@ -99,7 +99,7 @@ values.json rows from Option 1 and open mode carry, beside Markdownify's `ground
 - `cite.label_ids` / `cite.label`: the cells the checker read the field's label in, and that label as the source
   prints it (no NFKC), a Stated's `as_written`.
 
-Copy as Spec writes each value's `where` as one source_msgs compact selector: `page=N&xywh=percent:x,y,w,h` (the
+Copy as Spec writes each value's `where` as one source_capture compact selector: `page=N&xywh=percent:x,y,w,h` (the
 words' box, rounded outward to 0.01 %), `text=prefix-,exact,-suffix` (a web page's checked quote), `char=a,b` (a web
 page's words by code points into the pinned bytes, when no quote is unique), the OCR line's box on an OCR'd page whose
 words could not be told apart, or the cited cell's box or `xpath=`, each of the last two with a note saying why the

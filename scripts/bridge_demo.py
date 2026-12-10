@@ -32,7 +32,7 @@ import unicodedata
 import pdfplumber
 import pypdfium2
 from PIL import Image, ImageDraw, ImageFont
-from source_msgs import PageBox, parse
+from source_capture import PageBox, parse
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))

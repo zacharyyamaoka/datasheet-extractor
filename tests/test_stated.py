@@ -3,7 +3,7 @@ pinned by sha256, then `values = <Type>(key=Stated(value, unit, as_written, wher
 (user/parts) in the product list so a batch can target them.
 
 The emitted file is loaded with robot_models' own loader beside the raw file it names, and every `where` is parsed
-with source_msgs: a paste that would not load, or a selector robotparts' test_every_where_is_a_source_msgs_selector
+with source_capture: a paste that would not load, or a selector robotparts' test_every_where_is_a_source_capture_selector
 would refuse, fails here first.
 """
 
@@ -16,7 +16,7 @@ import shutil
 import sys
 
 import pytest
-from source_msgs import PageBox, TextQuote, parse
+from source_capture import PageBox, TextQuote, parse
 
 from datasheet_extractor import fields as fields_module
 from datasheet_extractor import option1
@@ -184,7 +184,7 @@ def test_the_source_file_loads_with_robot_models_beside_its_raw_file(tmp_path, n
     stated = {**source.values, **source.extra}
     assert stated and all(value.anchor for value in stated.values())
     for value in stated.values():
-        parse(value.anchor)                                           # robotparts' where rule: a source_msgs selector
+        parse(value.anchor)                                           # robotparts' where rule: a source_capture selector
     if name.startswith("12-"):
         assert stated["peak_torque"].value == 4.8 and stated["peak_torque"].unit == "N·m"
         assert stated["peak_torque"].as_written == "Peak torque" and stated["nominal_voltage"].as_written == "Rated voltage"
