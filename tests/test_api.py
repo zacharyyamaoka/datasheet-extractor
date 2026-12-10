@@ -302,6 +302,25 @@ def test_as_spec_on_a_fresh_extract_run_end_to_end(tmp_path):
     assert all(isinstance(parse(where), PageBox) for where in wheres.values())
 
 
+def test_as_spec_run_prints_spec_lines_for_a_run_directory_cited_to_the_given_url(tmp_path):
+    """`extract as-spec-run <run dir> --url U`: a finished run's kept rows as Spec lines without the Sources app's
+    home, each cited to U, with its page and its where (robot_part_maker's write stage, 2026-12-10)."""
+    out, _, _ = extract_recorded_pdf(tmp_path)
+    url = "https://example.com/datasheet.pdf"
+    finished = run_extract(["as-spec-run", str(out), "--url", url], dict(os.environ))
+    assert finished.returncode == 0, finished.stderr
+    entries = ast.parse("{\n" + finished.stdout + "\n}", mode="eval").body
+    calls = list(entries.values)
+    assert len(calls) == read(out / "run.json")["kept"] and all(call.func.id == "Spec" for call in calls)
+    for call in calls:
+        keywords = {k.arg: ast.literal_eval(k.value) for k in call.keywords}
+        assert keywords["source_url"] == url and isinstance(keywords["page"], int)
+    empty = tmp_path / "empty"
+    empty.mkdir()
+    (empty / "values.json").write_text(json.dumps({"source": {}, "values": []}))
+    assert run_extract(["as-spec-run", str(empty)], dict(os.environ)).returncode == 1
+
+
 def test_as_spec_spec_flag_prints_spec_lines_with_where_in_the_note(tmp_path):
     """`extract as-spec <id> --spec` prints `"key": Spec(...)` lines, the `where` carried in each note."""
     home, source_id = sources_home(tmp_path, RECORDED_PDF, RECORDED_PDF / "values.json")

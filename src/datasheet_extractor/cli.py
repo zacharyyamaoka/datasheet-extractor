@@ -127,8 +127,79 @@ def as_spec_main(argv: list[str]) -> int:
     return 0
 
 
+def as_spec_run(out: pathlib.Path, url: str | None, form: str = "spec", retrieved_at: str | None = None,
+                makers_path: pathlib.Path | None = None) -> dict:
+    """Copy as Spec for one finished `extract` run directory (its values.json, and its bundle when Option 1 made one),
+    without the Sources app's home: {text, count, form}. The same pure functions the app's button calls (spec.py).
+
+    WHY (2026-12-10, robot_part_maker's write stage): a pipeline extracts a source it captured itself and wants the
+    paste-ready text for that run, cited to the URL it fetched; the app's state folder would be a second copy of the
+    same run. `makers_path` judges `source_kind` against a given makers.toml (a scratch robotparts tree)."""
+    from .sources import effective as effective_module
+    from .sources import spec as spec_module
+    from . import locate
+    if form not in ("spec", "stated"):
+        raise ValueError(f"form is spec or stated, not {form!r}")
+    values = json.loads((out / "values.json").read_text(encoding="utf-8"))
+    record = effective_module.effective(values, None, None)
+    rows = spec_module.kept_rows(record)
+    made = values.get("source") or {}
+    loaded = None
+    bundle = out / "bundle" if (out / "bundle").is_dir() else None
+    run_record = out / "run.json"
+    if bundle is None and run_record.is_file():
+        named = json.loads(run_record.read_text(encoding="utf-8")).get("bundle")
+        bundle = pathlib.Path(named) if named else None
+    texts = {}
+    if bundle is not None:
+        try:
+            loaded = option1.Bundle.load(bundle)
+            texts = {row["cite"]["id"]: loaded.printed(loaded.blocks[row["cite"]["id"]]) for row in rows
+                     if (row.get("cite") or {}).get("id") in loaded.blocks}
+        except (OSError, ValueError, KeyError):
+            loaded = None
+    wheres = {row["id"]: locate.where(row, loaded) for row in rows}
+    run_media = json.loads(run_record.read_text(encoding="utf-8")).get("media_type") if run_record.is_file() else None
+    media = made.get("media_type") or run_media or ""
+    part = values.get("part") or {}
+    manufacturer = (part.get("manufacturer") or {}).get("value")
+    makers = spec_module.load_makers(makers_path) if makers_path is not None else None
+    if form == "spec":
+        text = spec_module.as_spec(rows, source_url=url, sha256=made.get("sha256"), retrieved_at=retrieved_at,
+                                   manufacturer=manufacturer, paged=media == "application/pdf"
+                                   or media.startswith("image/"), texts=texts, makers=makers, wheres=wheres)
+    else:
+        text = spec_module.as_stated(rows, source_url=url, sha256=made.get("sha256"), retrieved_at=retrieved_at,
+                                     manufacturer=manufacturer, model=(part.get("model") or {}).get("value"),
+                                     media_type=media, wheres=wheres, extractor=values.get("extractor"),
+                                     makers=makers)
+    return {"text": text, "count": len(rows), "form": form}
+
+
+def as_spec_run_main(argv: list[str]) -> int:
+    """`extract as-spec-run <run dir> [--url URL] [--retrieved-at ISO] [--makers makers.toml] [--stated]`."""
+    parser = argparse.ArgumentParser(prog="extract as-spec-run", description="Copy as Spec for one finished extract "
+                                     "run directory: `\"key\": Spec(...)` lines (default) or a robot_models source "
+                                     "file (--stated), each value cited to --url.")
+    parser.add_argument("run", type=pathlib.Path, help="an `extract ... --out DIR` directory")
+    parser.add_argument("--url", help="the URL the source was fetched from (what each value cites)")
+    parser.add_argument("--retrieved-at", help="when it was fetched (ISO 8601)")
+    parser.add_argument("--makers", type=pathlib.Path, help="the makers.toml that judges source_kind")
+    parser.add_argument("--stated", action="store_true", help="a robot_models source file instead of Spec lines")
+    arguments = parser.parse_args(argv)
+    answer = as_spec_run(arguments.run, arguments.url, "stated" if arguments.stated else "spec",
+                         arguments.retrieved_at, arguments.makers)
+    if not answer["count"]:
+        print(f"extract as-spec-run: no kept rows in {arguments.run}", file=sys.stderr)
+        return 1
+    sys.stdout.write(answer["text"])
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
+    if argv and argv[0] == "as-spec-run":
+        return as_spec_run_main(argv[1:])
     if argv and argv[0] == "serve":
         from .sources import server
         return server.main(argv[1:])
