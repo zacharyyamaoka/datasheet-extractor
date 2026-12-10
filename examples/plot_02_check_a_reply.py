@@ -33,3 +33,39 @@ for verdict in verdicts:
 forged = {"values": [dict(reply["values"][0], value="99", raw="99 V")]}
 bad, _ = option1.judge(forged, fields.load(ACTUATOR), bundle, "KM45-10")
 print("forged:", bad[0].key, bad[0].value, "->", bad[0].reasons)
+
+# %%
+# Every row of the reply with the checker's verdict: kept in black, dropped in grey with its reason, and the forged
+# row refused in red.
+import matplotlib.pyplot as plt
+
+
+def short(reason: str) -> str:
+    """The checker's reason, cut to fit a card (the full text is printed above)."""
+    if "carries none of" in reason:
+        return "no field label in its block"
+    if "is not inside" in reason:
+        return "forged: not the cell's text"
+    return reason[:28] + "…"
+
+
+rows = verdicts + [bad[0]]
+kept_count = sum(verdict.kept for verdict in verdicts)
+figure, axes = plt.subplots(figsize=(6.4, 4))   # 16:10, the shape of a gallery card
+axes.axis("off")
+axes.set_xlim(0, 1)
+axes.set_ylim(0, 1)
+axes.text(0, 1, f"{part['model']['value']}: {kept_count} kept, {len(verdicts) - kept_count} dropped", fontsize=17,
+          weight="bold", va="top")
+for index, verdict in enumerate(rows):
+    y = 0.86 - index * 0.087
+    colour = "#212529" if verdict.kept else ("#c92a2a" if verdict is bad[0] else "#868e96")
+    value = ", ".join(verdict.value) if isinstance(verdict.value, list) else verdict.value
+    axes.text(0.0, y, "✓" if verdict.kept else "✕", fontsize=13, va="top", weight="bold",
+              color="#2b8a3e" if verdict.kept else colour)
+    axes.text(0.05, y, verdict.key, fontsize=13, family="monospace", color=colour, va="top")
+    axes.text(0.43, y, f"{value} {verdict.unit or ''}".strip(), fontsize=13, color=colour, va="top",
+              weight="bold" if verdict.kept else "normal")
+    if not verdict.kept:
+        axes.text(0.6, y, short(verdict.reasons[0]), fontsize=12, color=colour, va="top", style="italic")
+figure.tight_layout()

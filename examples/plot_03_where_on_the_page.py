@@ -33,15 +33,15 @@ page = pdf[0].render(scale=4).to_pil()
 pdf.close()
 width, height = page.size
 
-figure, axes = plt.subplots(figsize=(9, 6), dpi=110)
+figure, axes = plt.subplots(figsize=(6.4, 4), dpi=125)   # 16:10, the shape of a gallery card
 axes.imshow(page)
 for verdict in kept[:6]:
     found = locate.where(verdict.to_dict(), bundle)
     box = parse(found.selector)                            # back to a PageBox: fractions of the page
     print(f"{verdict.key:<20} {verdict.raw!r:<12} {found.marks:<5} {found.selector}")
     axes.add_patch(Rectangle((box.x * width, box.y * height), box.w * width, box.h * height,
-                             fill=False, edgecolor="red", linewidth=1.5))
-axes.set_xlim(width * 0.03, width * 0.33)                  # the spec table
-axes.set_ylim(height * 0.34, height * 0.14)
+                             fill=False, edgecolor="red", linewidth=2.2))
+axes.set_xlim(width * -0.03, width * 0.41)                 # the spec table and its heading, centred at 16:10
+axes.set_ylim(height * 0.345, height * 0.13)
 axes.axis("off")
 figure.tight_layout()                                      # the gallery's scraper saves the open figure

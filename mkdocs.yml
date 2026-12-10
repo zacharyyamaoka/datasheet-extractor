@@ -43,6 +43,7 @@ nav:
 hooks:
   - tools/mkdocs_hooks/decisions.py
   - tools/mkdocs_hooks/domain_model.py
+  - tools/mkdocs_hooks/gallery_cards.py
 extra_css:
   - stylesheets/extra.css
 markdown_extensions:
@@ -73,6 +74,7 @@ plugins:
       examples_dirs: examples
       gallery_dirs: docs/gallery
       within_subsection_order: FileNameSortKey   # 01, 02, … in the order the tutorial walks them
+      thumbnail_size: [800, 500]     # crisp cards (the default 400x280 letterboxes wide figures)
       download_all_examples: false   # WHY: mkdocs-gallery 0.10.4 zips notebooks it never wrote and the build dies
   - mkdocstrings:
       handlers:
