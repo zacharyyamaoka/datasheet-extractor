@@ -284,7 +284,7 @@ def check_value(row: dict, fields: dict[str, Field], source: Source, part_model:
     elif match == "loose":
         around = _lines_around(source, page, quote) if page is not None and not where else []
         if not any(loose_label_found(field, text) for text in [quote] + around):
-            reasons.append(f"no label of {key!r} (any of {list(field.words)[:4]}, loosely) in the quote or the page "
+            reasons.append(f"no label of {key!r} (any of {list(field.labels)[:4]}, loosely) in the quote or the page "
                            "lines around it")
     elif not label_found(field, quote):
         reasons.append(f"the quote carries none of {key!r}'s labels")

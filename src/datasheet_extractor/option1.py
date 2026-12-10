@@ -452,7 +452,7 @@ def header_label(field: Field, texts: list[str]) -> str | None:
         if not label_found(field, bare):
             continue
         rest = bare
-        for pattern in field.labels + field.marks:
+        for pattern in field.patterns + field.marks:
             rest = re.sub(pattern, " ", rest, flags=re.IGNORECASE)
         rest = bind._strip_units(bind._strip_parens(rest))
         if bind._OTHER.search(rest):
@@ -633,7 +633,7 @@ def _loose(field: Field, key: str, value, unit: str, raw: str, condition: str | 
         on_row, on_col = any(loose_label_found(field, text) for text in line), \
             any(loose_label_found(field, text) for text in col_texts)
         if not (on_row or on_col or loose_label_found(field, own)):
-            reasons.append(f"no label of {key!r} (any of {list(field.words)[:4]}, loosely) in {block['id']}'s row "
+            reasons.append(f"no label of {key!r} (any of {list(field.labels)[:4]}, loosely) in {block['id']}'s row "
                            f"{' | '.join(line)!r} or its column header {' / '.join(col_texts)!r}")
             return Verdict(key, value, unit, raw, condition, cite, grounding, reasons, row, match="loose")
         nearby = [own] + line + col_texts
@@ -652,7 +652,7 @@ def _loose(field: Field, key: str, value, unit: str, raw: str, condition: str | 
         near = bundle.labels_near(block) + [b for b in bundle.neighbours(block) if b not in bundle.labels_near(block)]
         named = next((b for b in near if loose_label_found(field, bundle.printed(b))), None)
         if not loose_label_found(field, own) and named is None:
-            reasons.append(f"no label of {key!r} (any of {list(field.words)[:4]}, loosely) in {block['id']}'s text "
+            reasons.append(f"no label of {key!r} (any of {list(field.labels)[:4]}, loosely) in {block['id']}'s text "
                            "or the blocks right before and after it")
             return Verdict(key, value, unit, raw, condition, cite, grounding, reasons, row, match="loose")
         nearby = [own] + [bundle.printed(b) for b in near]
@@ -793,7 +793,7 @@ def fields_prompt(fields: tuple[Field, ...]) -> list[str]:
     lines = []
     for field in fields:
         units = ", ".join(repr(unit) for unit in field.units)
-        labels = ", ".join(repr(word) for word in field.words[:8])
+        labels = ", ".join(repr(word) for word in field.labels[:8])
         what = field.guidance or field.definition
         definition = f" Definition: {field.definition}" if field.definition and field.guidance else ""
         if field.is_text:

@@ -1,7 +1,7 @@
 [project]
 name = "datasheet-extractor"
-version = "0.3.0"
-description = "A field list in, checked values out — each pointing at the words in the source that print it."
+version = "0.4.0"
+description = "A source in, checked values out — each pointing at the words in the source that print it."
 readme = "README.md"
 authors = [
     { name = "Zach Yamaoka", email = "zach.yamaoka@gmail.com" }
@@ -15,6 +15,11 @@ dependencies = [
     "source-capture",
 ]
 
+[project.optional-dependencies]
+# WHY an extra (Zach, 2026-12-10: "should be using source highlighter to show the results"): `result.highlight()` draws
+# with source-highlighter, which brings Pillow, pypdfium2 and Playwright; reading a datasheet needs none of them.
+show = ["source-highlighter"]
+
 [build-system]
 requires = ["uv_build>=0.11.25,<0.12.0"]
 build-backend = "uv_build"
@@ -22,6 +27,7 @@ build-backend = "uv_build"
 [dependency-groups]
 dev = [
     "pytest>=9.2.0",
+    "source-highlighter",      # tests/test_concise_api.py draws `result.highlight()`
 ]
 # WHY pinned majors (package standard, 2026-12-10): every package's site must look the same; bump them in
 # package_template, then `uvx copier update`. .python-version is 3.13: mkdocs-gallery 0.10.4 (its latest) uses
@@ -32,7 +38,8 @@ docs = [
     "mkdocstrings[python]>=0.29",
     "mkdocs-gallery>=0.10",
     "pillow>=11",              # mkdocs-gallery makes the card thumbnails with it
-    "matplotlib>=3.9",         # every gallery example draws its real result (a card needs a picture)
+    "source-highlighter",      # every gallery example draws its real result with it (datasheet_extractor.show)
+    "matplotlib>=3.9",         # tools/docs_media.py only (docs/assets figures); the gallery never plots by hand
     "mkdocs-panzoom-plugin>=0.5",
     "mkdocs-glightbox>=0.4",   # click an image: lightbox modal with zoom
 ]
@@ -41,7 +48,12 @@ docs = [
 # WHY source_capture (core only, stdlib; source-highlighter PEP 0001 §9): a value's `where` is written with its
 # selectors' own compact(), so what Copy as Spec emits is what robotparts' test_every_where_is_a_source_capture_selector parses.
 # The selectors moved there from source_msgs (archived) on 2026-12-10. No `capture` extra: nothing here captures.
-source-capture = { git = "https://github.com/zacharyyamaoka/source_capture", tag = "v0.3" }
+# `rev`, not `tag`: source-highlighter requires `source_capture@v0.3`, which uv reads as a rev; spelled as a tag here
+# the two are "conflicting URLs" for one package.
+source-capture = { git = "https://github.com/zacharyyamaoka/source_capture", rev = "v0.3" }
+# WHY a tag pin, as source-capture: not on PyPI, and a change there never lands here unasked. v0.2 is the release with
+# `Source.highlight()` -> Highlighted (.save, .show, _repr_png_) on source-capture v0.3.
+source-highlighter = { git = "https://github.com/zacharyyamaoka/source-highlighter", tag = "v0.2" }
 
 [project.scripts]
 extract = "datasheet_extractor.cli:main"

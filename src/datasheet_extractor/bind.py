@@ -1,6 +1,6 @@
 """Where a quote ties a number to its row label: the binding rule of the deterministic checker.
 
-Copied from robotparts tools/ingestor/bind.py (2026-10-29) with three edits only: `Entry` is fields.py's `Field`,
+Copied from robotparts tools/ingestor/bind.py (2026-10-29) with three edits only: `Entry` is fields' `Field` (its `patterns`),
 a text field (`kind: text`) stands where robotparts said `string-list`, and the import paths. Option 2 runs it on
 the model's verbatim quote exactly as robotparts does; Option 1 runs it on a cited prose block's own text. WHY
 copied, not imported: robotparts is read-only to this project, and its rules are the yardstick Option 2 is held to.
@@ -241,7 +241,7 @@ def labels_in(text: str, entries: tuple[Entry, ...]) -> list[Label]:
     parens = _parens(text)
     found = []
     for item in entries:
-        for pattern in item.labels:
+        for pattern in item.patterns:
             for m in re.finditer(pattern, text, re.IGNORECASE):
                 if m.end() > m.start() and not any(a <= m.start() and m.end() <= b for a, b in parens):
                     found.append((m.start(), m.end(), item.key))

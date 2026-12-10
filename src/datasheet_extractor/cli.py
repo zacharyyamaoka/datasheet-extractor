@@ -25,101 +25,34 @@ import argparse
 import json
 import pathlib
 import sys
-import time
 
 from . import fields as fields_module
-from . import llm, option1, option2
-from .values import document, source_record
-
-
-def _ask(reply: dict | None, backend: str, system_prompt: str, prompt: str, schema: dict, run_dir: pathlib.Path,
-         llm_model: str | None, images: list | None = None) -> llm.LlmResult:
-    """The model call, or, given a recorded `reply`, that reply in its place (no call; the prompt is still written
-    to run_dir so the run shows what the model would have read)."""
-    if reply is None:
-        return llm.extract(backend, system_prompt, prompt, schema, run_dir, llm_model, images)
-    run_dir.mkdir(parents=True, exist_ok=True)
-    (run_dir / "prompt.txt").write_text(prompt, encoding="utf-8")
-    (run_dir / "output.json").write_text(json.dumps(reply, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    return llm.LlmResult(backend, None, reply, None, run_dir, None, 0.0)
+from . import option1, option2
+from .datasheet import source_file
+from .reading import bundle_for, read_values
+from .values import document
 
 
 def extract(source: pathlib.Path, fields_path, option: int, backend: str, part_model: str | None,
             out: pathlib.Path, llm_model: str | None = None, bundle: pathlib.Path | None = None,
             reply: dict | None = None, *, keep_unlisted: bool = False, match: str = "label") -> dict:
     """One source, one option, one model call (none when a recorded `reply` is given: it is checked in the model's
-    place). `bundle` (Option 1): a Markdownify bundle already made from this
-    very source, reused instead of running markdownify again (its sha256 must match). `fields_path`: a fields.json
-    path, or fields already loaded (`fields.load`), which are then written to DIR/fields.json so the run stays
-    self-contained (`rejudge` reads them back from there); None reads every value the source prints, under its own
-    printed names. `keep_unlisted`: with a field list, also every other value, checked against its printed label.
-    `match`: how tightly a value's label must sit (fields.MATCHES; docs/peps/0003-optional-fields-and-match.md).
-    run.json and values.json name `keep_unlisted`, `match` and a missing field list only when they are not the
-    defaults, so a default run writes what it always did."""
-    start = time.time()
+    place), written to `out` as values.json and run.json (reading.read_values does the work). `bundle` (Option 1): a
+    Markdownify bundle already made from this very source, reused instead of running markdownify again (its sha256
+    must match). `fields_path`: a fields.json path, or `Field`s, which are then written to DIR/fields.json so the run
+    stays self-contained (`rejudge` reads them back from there); None reads every value the source prints, under its
+    own printed names. `keep_unlisted`, `match`: as `extract_datasheet`'s (docs/peps/0003-optional-fields-and-match.md)."""
     fields_module.check_match(match)
     out.mkdir(parents=True, exist_ok=True)
-    if fields_path is None:
-        fields = ()
-    elif isinstance(fields_path, (str, pathlib.PurePath)):
-        fields = fields_module.load(pathlib.Path(fields_path))
-    else:
-        fields = tuple(fields_path)
+    fields = fields_module.resolve(fields_path)
+    if fields_path is not None and not isinstance(fields_path, (str, pathlib.PurePath)):
         fields_path = out / "fields.json"
-        fields_path.write_text(json.dumps(fields_module.dump(fields), ensure_ascii=False, indent=2) + "\n",
-                               encoding="utf-8")
-    record = source_record(source)
-    media_type = option2.media_type_of(source)
-    run = {"source": str(source), "media_type": media_type, "option": option, "backend": backend,
-           "part_model": part_model, "fields": str(fields_path) if fields_path is not None else None, "llm_calls": 0,
-           "markdownify_seconds": None}
-    unlisted = keep_unlisted or not fields
-    read = None
-    if unlisted or match != "label":
-        read = {"fields": "none" if not fields else "listed+unlisted" if keep_unlisted else "listed", "match": match}
-        run["read"] = read
-    if option == 1:
-        if bundle is not None:
-            made = json.loads((bundle / "source.json").read_text(encoding="utf-8"))
-            if not option1.made_from(made, record["sha256"]):
-                raise ValueError(f"{bundle} was made from {made.get('sha256')}, not this source ({record['sha256']})")
-            run["bundle"] = str(bundle)
-            bundle_dir = bundle
-        else:
-            bundle_dir = out / "bundle"
-            run["markdownify_seconds"], run["markdownify"] = option1.run_markdownify(source, bundle_dir)
-        bundle = option1.Bundle.load(bundle_dir)
-        prompt = option1.build_prompt(bundle, fields, part_model, unlisted)
-        result = _ask(reply, backend, option1.SYSTEM_PROMPT, prompt, option1.output_schema(fields, unlisted),
-                      out / "llm", llm_model)
-        run["llm_calls"] += reply is None
-        verdicts, part = option1.judge(result.output, fields, bundle, part_model, match=match, unlisted=unlisted)
-        pipeline = "option1"
-    elif option == 2:
-        checked = option2.Source(source, media_type)
-        if media_type == "text/html":
-            images, page_text = [], checked.pages[0]
-        elif media_type == "application/pdf":
-            images, page_text = option2.render_pages(source, out / "pages"), None
-        else:
-            images, page_text = [source.resolve()], None
-        prompt = option2.build_prompt(fields, part_model, page_text, len(images), unlisted)
-        result = _ask(reply, backend, option2.SYSTEM_PROMPT, prompt,
-                      option2.output_schema(fields, bool(images), unlisted), out / "llm", llm_model, images)
-        run["llm_calls"] += reply is None
-        verdicts, part = option2.judge(result.output, fields, checked, part_model, match=match, unlisted=unlisted)
-        pipeline = "option2"
-    else:
-        raise ValueError(f"--option is 1 or 2, not {option!r}")
-    model_name = f"{result.model} via {result.cli_version}" if result.model else None
-    values = document(record, pipeline, model_name, part, verdicts, checked if option == 2 else None, read)
+        fields_path.write_text(fields_module.to_json(fields), encoding="utf-8")
+    made, how = bundle_for(source, bundle, None, out, join_raw=False) if option == 1 else (None, {})
+    values, run = read_values(source, fields, option, bundle=made, part_model=part_model, keep_unlisted=keep_unlisted,
+                              match=match, backend=backend, llm_model=llm_model, reply=reply, work=out)
+    run = {**run, "fields": str(fields_path) if fields_path is not None else None, "markdownify_seconds": None, **how}
     (out / "values.json").write_text(json.dumps(values, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    kept = sum(1 for verdict in verdicts if verdict.kept)
-    run.update({"llm_seconds": result.seconds, "llm_error": result.error, "llm_model": result.model,
-                "events": str(result.run_dir / "events.jsonl"), "proposed": len(verdicts), "kept": kept,
-                "dropped": len(verdicts) - kept, "seconds": round(time.time() - start, 2)})
-    if unlisted:
-        run["unlisted"] = sum(1 for verdict in verdicts if verdict.kept and verdict.unlisted)
     (out / "run.json").write_text(json.dumps(run, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return run
 
@@ -228,52 +161,16 @@ def as_spec_run(out: pathlib.Path, url: str | None, form: str = "spec", retrieve
 def run_text(out: pathlib.Path, url: str | None, form: str = "spec", retrieved_at: str | None = None,
              makers_path: pathlib.Path | None = None, *, name: str | None = None, extension: str | None = None,
              empty: bool = False) -> dict:
-    """`as_spec_run`'s work, shared with `extract_datasheet` (datasheet.py): {text, count, form, rows, dropped, name,
-    media_type, part}. `name` / `extension` name the source file pair (`<name>.py` beside `<name><extension>`);
-    `empty` gives a source file with an empty `Datasheet()` when nothing is kept (else the text is "")."""
-    from .sources import effective as effective_module
-    from .sources import spec as spec_module
-    from . import locate
-    if form not in ("spec", "stated"):
-        raise ValueError(f"form is spec or stated, not {form!r}")
+    """`as_spec_run`'s work: a finished run folder's values.json (and its bundle) through `datasheet.source_file`."""
     values = json.loads((out / "values.json").read_text(encoding="utf-8"))
-    record = effective_module.effective(values, None, None)
-    rows = spec_module.kept_rows(record)
-    dropped = [row for row in values.get("values") or [] if row.get("verdict") == "dropped"]
-    made = values.get("source") or {}
-    loaded = None
-    bundle = out / "bundle" if (out / "bundle").is_dir() else None
-    run_record = out / "run.json"
-    if bundle is None and run_record.is_file():
-        named = json.loads(run_record.read_text(encoding="utf-8")).get("bundle")
-        bundle = pathlib.Path(named) if named else None
-    texts = {}
-    if bundle is not None:
-        try:
-            loaded = option1.Bundle.load(bundle)
-            texts = {row["cite"]["id"]: loaded.printed(loaded.blocks[row["cite"]["id"]]) for row in rows
-                     if (row.get("cite") or {}).get("id") in loaded.blocks}
-        except (OSError, ValueError, KeyError):
-            loaded = None
-    wheres = {row["id"]: locate.where(row, loaded) for row in rows}
-    run_media = json.loads(run_record.read_text(encoding="utf-8")).get("media_type") if run_record.is_file() else None
-    media = made.get("media_type") or run_media or ""
-    part = values.get("part") or {}
-    manufacturer = (part.get("manufacturer") or {}).get("value")
-    model = (part.get("model") or {}).get("value")
-    makers = spec_module.load_makers(makers_path) if makers_path is not None else None
-    name = name or spec_module.file_name(url, manufacturer, media)
-    if form == "spec":
-        text = spec_module.as_spec(rows, source_url=url, sha256=made.get("sha256"), retrieved_at=retrieved_at,
-                                   manufacturer=manufacturer, paged=media == "application/pdf"
-                                   or media.startswith("image/"), texts=texts, makers=makers, wheres=wheres)
-    else:
-        text = spec_module.as_stated(rows, source_url=url, sha256=made.get("sha256"), retrieved_at=retrieved_at,
-                                     manufacturer=manufacturer, model=model, media_type=media, name=name,
-                                     extension=extension, wheres=wheres, extractor=values.get("extractor"),
-                                     makers=makers, empty=empty)
-    return {"text": text, "count": len(rows), "form": form, "rows": rows, "dropped": dropped, "name": name,
-            "media_type": media, "part": {"manufacturer": manufacturer, "model": model}}
+    run = json.loads((out / "run.json").read_text(encoding="utf-8")) if (out / "run.json").is_file() else {}
+    folder = out / "bundle" if (out / "bundle").is_dir() else (pathlib.Path(run["bundle"]) if run.get("bundle") else None)
+    try:
+        bundle = option1.Bundle.load(folder) if folder is not None else None
+    except (OSError, ValueError, KeyError):
+        bundle = None
+    return source_file(values, bundle, url=url, media_type=run.get("media_type") or "", form=form,
+                       retrieved_at=retrieved_at, makers_path=makers_path, name=name, extension=extension, empty=empty)
 
 
 def as_spec_run_main(argv: list[str]) -> int:
@@ -296,6 +193,15 @@ def as_spec_run_main(argv: list[str]) -> int:
     return 0
 
 
+def _field_list(named: str | None):
+    """`--fields`: a fields.json path, `package.module:NAME` (a Python field list), or None."""
+    if named is None or ":" not in named or pathlib.Path(named).exists():
+        return named
+    import importlib
+    module, name = named.split(":", 1)
+    return getattr(importlib.import_module(module), name)
+
+
 def datasheet_main(argv: list[str]) -> int:
     """`extract datasheet <file> [--fields F [--keep-unlisted]] [--match label|loose|value_only] [--part-model M]
     [--option 1|2] [--bundle DIR] [--write DIR]`: the robotparts source file for one source on stdout
@@ -309,9 +215,9 @@ def datasheet_main(argv: list[str]) -> int:
                                      "file out: one model call, the checker, then `source = Source(...)` + "
                                      "`datasheet = Datasheet(source, key=Spec(...))` on stdout.")
     parser.add_argument("source", type=pathlib.Path, help="a local PDF, PNG/JPEG/WebP or HTML file")
-    parser.add_argument("--fields", type=pathlib.Path, help="fields.json (CONTRACT §7): read these first, each "
-                        "checked against its labels (default: none, every value the source prints, under its own "
-                        "printed names)")
+    parser.add_argument("--fields", help="a field list: fields.json (CONTRACT §7), or a Python list as `module:NAME` "
+                        "(datasheet_extractor.fields:ACTUATOR); read these first, each checked against its labels "
+                        "(default: none, every value the source prints, under its own printed names)")
     parser.add_argument("--keep-unlisted", action="store_true", help="with --fields, also keep every other value the "
                         "source prints, checked against its printed label and marked unlisted")
     parser.add_argument("--match", choices=fields_module.MATCHES, default="label", help="how tightly a value's label "
@@ -321,6 +227,8 @@ def datasheet_main(argv: list[str]) -> int:
     parser.add_argument("--option", type=int, choices=(1, 2), help="1: Markdownify bundle + cited ids; 2: single "
                         "shot on the raw source (default: chosen from the source's type)")
     parser.add_argument("--bundle", type=pathlib.Path, help="Option 1: a Markdownify bundle of these very bytes")
+    parser.add_argument("--no-cache", action="store_true", help="make the bundle and ask the model again, even when "
+                        "the cache holds them (cache.py)")
     parser.add_argument("--model", choices=("claude", "codex"), default="claude", help="which logged-in CLI")
     parser.add_argument("--llm-model", help="override the CLI's model")
     parser.add_argument("--url", help="the URL the file was fetched from (the Source's origin: url= and read_on=)")
@@ -330,10 +238,11 @@ def datasheet_main(argv: list[str]) -> int:
     arguments = parser.parse_args(argv)
     try:
         source = Source.from_file(arguments.source, origin=arguments.url)
-        result = extract_datasheet(source, arguments.fields, part_model=arguments.part_model, option=arguments.option,
-                                   bundle=arguments.bundle, model=arguments.model, out=arguments.out,
-                                   llm_model=arguments.llm_model, keep_unlisted=arguments.keep_unlisted,
-                                   match=arguments.match)
+        result = extract_datasheet(source, _field_list(arguments.fields), part_model=arguments.part_model,
+                                   option=arguments.option, bundle=arguments.bundle, model=arguments.model,
+                                   out=arguments.out, llm_model=arguments.llm_model,
+                                   keep_unlisted=arguments.keep_unlisted, match=arguments.match,
+                                   cache=not arguments.no_cache)
     except (OSError, ValueError, RuntimeError) as error:
         print(f"extract datasheet: {error}", file=sys.stderr)
         return 1

@@ -16,3 +16,12 @@ import sys
 ROBOTPARTS_PYTHON = pathlib.Path(os.environ.get("ROBOTPARTS_PYTHON", "/home/bam/robotparts/python"))
 if ROBOTPARTS_PYTHON.is_dir() and str(ROBOTPARTS_PYTHON) not in sys.path:
     sys.path.append(str(ROBOTPARTS_PYTHON))
+
+import pytest  # noqa: E402
+
+
+@pytest.fixture(autouse=True)
+def _own_cache(tmp_path_factory, monkeypatch):
+    """Every test gets its own empty cache (cache.py): a reply cached by one test's stand-in model must never answer
+    another's, and no test reads or writes the user's ~/.cache."""
+    monkeypatch.setenv("DATASHEET_EXTRACTOR_CACHE", str(tmp_path_factory.mktemp("cache")))

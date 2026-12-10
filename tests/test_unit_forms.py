@@ -41,10 +41,10 @@ def test_any_min_max_key_reads_its_end_of_a_range():
     """'20 to 235 N' (a gripper's force) gives grip_force_min 20 and grip_force_max 235, as '10-44V' gives the
     voltages; the wrong end, or a key with no _min/_max, is still refused."""
     from datasheet_extractor.bind import problems
-    from datasheet_extractor.fields import Field, label_pattern
+    from datasheet_extractor.fields import Field
 
     def entry(key, *labels):
-        return Field(key, tuple(label_pattern(label) for label in labels), labels, ("N",), "number", False)
+        return Field(key, labels, units=("N",))
     entries = (entry("grip_force_min", "grip force"), entry("grip_force_max", "grip force"),
                entry("grip_force", "grip force"))
     quote = "Grip force 20 to 235 N"
