@@ -8,11 +8,15 @@ uv run extract as-spec <source id> --products robotparts:<repo> --product <id> -
 ```
 
 - **Copy as Spec** (default): a whole robotparts.datasheet source file for robotparts `user/parts/<id>/sources/<name>.py`
-  (`from robotparts.datasheet import <Type>, Source, Stated`): a `source = Source(...)` header pinning the raw file by
-  sha256, then `datasheet = <Type>(key=Stated(value, unit, "label as
-  printed", where="page=1&xywh=percent:…" | "text=prefix-,exact,-suffix"), ...)`. The type is the one the part's own
-  file resolves with (`<Type>.from_sources`), else the actuator type covering most fields (marked `# TODO`). The
-  answer names the file to save and the bundle file to copy beside it as the raw file.
+  (`from robotparts.datasheet import Datasheet, Source, Stated`): a `source = Source(...)` header pinning the raw file by
+  sha256, then `datasheet = Datasheet(key=Stated(value, unit, "label as
+  printed", where="page=1&xywh=percent:…" | "text=prefix-,exact,-suffix"), ...)`, the incomplete datasheet this one
+  source states. It is always a free-form `Datasheet`: one keyword per field key, never a model type and never
+  `extra=`; an open-mode label that is not a Python name becomes one (`spec.Noise level (A)` → `noise_level_a`) and
+  keeps the printed label in `as_written`. The part's own file assembles its sources with
+  `Datasheet.from_sources(...)`; binding that into a model type (`BldcMotor`, a gearbox, a servo) is a later step,
+  robot_models' `<Type>.from_part(datasheet, mapping=...)`. The answer names the file to save and the bundle file to
+  copy beside it as the raw file.
 - **Write it** (`--write`, with `--product` an own part of a robotparts provider): the extractor writes the source
   file and copies the raw file into the part's `sources/` itself. It never overwrites: if the .py exists it says so,
   exits 1 and changes nothing.

@@ -21,6 +21,7 @@ scanned J60 sheet, which has no text anywhere, the page's ink (no box edge runs 
 from __future__ import annotations
 
 import argparse
+import importlib.util
 import ast
 import json
 import pathlib
@@ -95,11 +96,7 @@ def wheres_of(text: str) -> dict[str, str]:
     """{key: where} of every Stated(...) in the pasted file."""
     out = {}
     for node in ast.walk(ast.parse(text)):
-        pairs = []
-        if isinstance(node, ast.keyword) and isinstance(node.value, ast.Call):
-            pairs = [(node.arg, node.value)]
-        elif isinstance(node, ast.Dict):
-            pairs = [(ast.literal_eval(key), value) for key, value in zip(node.keys, node.values)]
+        pairs = [(node.arg, node.value)] if isinstance(node, ast.keyword) and isinstance(node.value, ast.Call) else []
         for key, call in pairs:
             if isinstance(call, ast.Call) and getattr(call.func, "id", None) == "Stated":
                 found = [ast.literal_eval(k.value) for k in call.keywords if k.arg == "where"]
@@ -112,11 +109,7 @@ def notes_of(text: str) -> dict[str, str]:
     """{key: note} of every Stated(...) that has one."""
     out = {}
     for node in ast.walk(ast.parse(text)):
-        pairs = []
-        if isinstance(node, ast.keyword) and isinstance(node.value, ast.Call):
-            pairs = [(node.arg, node.value)]
-        elif isinstance(node, ast.Dict):
-            pairs = [(ast.literal_eval(key), value) for key, value in zip(node.keys, node.values)]
+        pairs = [(node.arg, node.value)] if isinstance(node, ast.keyword) and isinstance(node.value, ast.Call) else []
         for key, call in pairs:
             if isinstance(call, ast.Call) and getattr(call.func, "id", None) == "Stated":
                 out.update({key: ast.literal_eval(k.value) for k in call.keywords if k.arg == "note"})
@@ -236,21 +229,21 @@ def main(argv: list[str] | None = None) -> int:
         print(f"\n===== {case['label']}: {answer['count']} kept values -> {py}\n")
         print(answer["text"])
         loaded = "robotparts not importable here"
-        if spec.typed_fields_of(spec.ACTUATOR_TYPES[0]) is not None:
+        if importlib.util.find_spec("robotparts") is not None:
             from robotparts.datasheet import load_source
             source = load_source(py)
-            stated = {**source.values, **source.extra}
+            stated = dict(source.values)
             loaded = (f"loads with robotparts: {len(stated)} values, sha256 "
                       f"{'matches' if source.file_sha256() == source.sha256 else 'DIFFERS from'} {raw.name}")
         print(f"  {loaded}")
-        rows = {row["key"]: row for row in values["values"] if row["verdict"] == "kept"}
+        rows = {spec.keyword_of(row["key"]): row for row in values["values"] if row["verdict"] == "kept"}
         renders: dict[int, Image.Image] = {}
         notes = notes_of(answer["text"])
         for key, where in wheres_of(answer["text"]).items():
             selector = parse(where)
             if not isinstance(selector, PageBox):
                 continue
-            row = rows.get(key) or rows.get(f"spec.{key}") or {}
+            row = rows.get(key) or {}
             image = renders.setdefault(selector.page, page_image(raw, selector.page))
             note = notes.get(key) or ""
             printed, what = text_in(raw, selector), "text layer"

@@ -2,9 +2,10 @@
 05 · Copy as Spec
 =================
 
-The Sources app's last step: a source's kept rows, paste-ready as a robot_models source file for robotparts'
-`user/parts/<id>/sources/<name>.py`. A `Source(...)` header pins the raw file by sha256; every value is a
-`Stated(value, unit, "label as printed", where=...)`. Pure functions: here fed straight from values.json.
+The Sources app's last step: a source's kept rows, paste-ready as a robotparts.datasheet source file for robotparts'
+`user/parts/<id>/sources/<name>.py`. A `Source(...)` header pins the raw file by sha256; then
+`datasheet = Datasheet(key=Stated(value, unit, "label as printed", where=...), ...)`, free-form keys (model typing
+is robot_models' `from_part`, a later step). Pure functions: here fed straight from values.json.
 """
 
 import json

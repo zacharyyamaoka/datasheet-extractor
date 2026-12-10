@@ -1,9 +1,11 @@
 """Copy as Spec's source-file form: the kept rows as a whole robotparts.datasheet `sources/<name>.py` (a
-`source = Source(...)` header pinned by sha256, then `datasheet = <Type>(key=Stated(value, unit, as_written,
-where=...))`), and robotparts' own parts (user/parts) in the product list so a batch can target them.
+`source = Source(...)` header pinned by sha256, then `datasheet = Datasheet(key=Stated(value, unit, as_written,
+where=...))`, free-form keys), and robotparts' own parts (user/parts) in the product list so a batch can target them.
 
 WHY robotparts.datasheet (2026-12-10, robotparts PEP 0012): the datasheet types moved there from robot_models; these
-tests pinned the robot_models spelling before and pin the robotparts one now, same intent.
+tests pinned the robot_models spelling before and pin the robotparts one now, same intent. WHY always `Datasheet`
+(Zach, 2026-12-10, PEP 0012 revised): "the datasheet should be type Datasheet. and it just holds free form spec. you
+shouldn't directly fill in the Bldc motor from here. thats a later step" -- no model type, no part-type picking.
 
 The emitted file is loaded with robotparts' own loader beside the raw file it names, and every `where` is parsed
 with source_capture: a paste that would not load, or a selector robotparts' test_every_where_is_a_source_capture_selector
@@ -13,6 +15,7 @@ would refuse, fails here first.
 from __future__ import annotations
 
 import ast
+import importlib.util
 import json
 import pathlib
 import shutil
@@ -36,7 +39,10 @@ ROBOTPARTS = pathlib.Path("/home/bam/robotparts")
 
 
 def _has_robotparts_datasheet() -> bool:
-    return spec_module.typed_fields_of(spec_module.ACTUATOR_TYPES[0]) is not None   # adds ROBOTPARTS_PYTHON if needed
+    try:
+        return importlib.util.find_spec("robotparts.datasheet") is not None
+    except ImportError:
+        return False
 
 
 needs_robotparts_datasheet = pytest.mark.skipif(not _has_robotparts_datasheet(),
@@ -45,13 +51,13 @@ needs_robotparts_datasheet = pytest.mark.skipif(not _has_robotparts_datasheet(),
 PART_PY = '''from robotparts import RobotPart
 part = RobotPart("{id}", category="actuator", brand="Acme", model="{model}")
 '''
-SOURCED_PART_PY = '''from robotparts.datasheet import IntegratedServo, Sources
+SOURCED_PART_PY = '''from robotparts.datasheet import Datasheet, Sources
 
 from robotparts import RobotPart
 
 sources = Sources(__file__)
 part = RobotPart("{id}", category="actuator", brand="Acme", model="{model}")
-datasheet = IntegratedServo.from_sources(sources, prefer=[])
+datasheet = Datasheet.from_sources(sources, prefer=[])
 '''
 
 
@@ -98,17 +104,12 @@ def _repo(tmp_path: pathlib.Path) -> pathlib.Path:
 
 
 def _wheres(text: str) -> dict[str, str]:
-    """{key: where} of every Stated(...) in a source file's text (keywords and extra entries)."""
+    """{key: where} of every Stated(...) keyword in a source file's text."""
     out = {}
     for node in ast.walk(ast.parse(text)):
         if isinstance(node, ast.keyword) and isinstance(node.value, ast.Call) and \
                 getattr(node.value.func, "id", None) == "Stated":
             out[node.arg] = next((ast.literal_eval(k.value) for k in node.value.keywords if k.arg == "where"), None)
-        if isinstance(node, ast.Dict):
-            for key, value in zip(node.keys, node.values):
-                if isinstance(value, ast.Call) and getattr(value.func, "id", None) == "Stated":
-                    out[ast.literal_eval(key)] = next((ast.literal_eval(k.value) for k in value.keywords
-                                                       if k.arg == "where"), None)
     return out
 
 
@@ -123,19 +124,6 @@ def test_the_robotparts_provider_lists_own_parts_first_with_their_folder(tmp_pat
     assert own["acme-km45-10"]["folder"] == str(repo / "user" / "parts" / "actuators" / "servo" / "acme-km45-10")
     assert own["acme-psu"]["folder"].endswith("power/acme-psu") and own["acme-psu"]["model"] == "PSU-1"
     assert own["acme-km70-10"]["provider"] == "robotparts" and "folder" not in own["acme-km70-10"]
-
-
-def test_an_own_parts_type_is_read_from_its_from_sources_call_without_importing_it(tmp_path):
-    repo = _repo(tmp_path)
-    folder = repo / "user" / "parts" / "actuators" / "servo" / "acme-km45-10"
-    assert products_module.part_type(folder) == ("robotparts.datasheet", "IntegratedServo")
-    assert products_module.part_type(repo / "user" / "parts" / "power" / "acme-psu") is None
-    # a part file still in the pre-2026-12-10 form reads as the same type where it lives now
-    (folder / "acme-km45-10.py").write_text(SOURCED_PART_PY.replace(
-        "from robotparts.datasheet import IntegratedServo, Sources",
-        "from robot_models.actuators.servo import IntegratedServo\nfrom robot_models.datasheet import Sources"),
-        encoding="utf-8")
-    assert products_module.part_type(folder) == ("robotparts.datasheet", "IntegratedServo")
 
 
 def test_a_batch_can_target_an_own_part(tmp_path):
@@ -170,8 +158,8 @@ def test_the_source_file_names_the_part_folder_and_every_value_has_its_where(tmp
                                  "raw_from": str(BUNDLES / name / f"source.{arm}"), "product": "acme-km45-10"}
     extension = f".{arm}"
     text = answer["text"]
-    assert "from robotparts.datasheet import IntegratedServo, Source, Stated" in text
-    assert "datasheet = IntegratedServo(" in text and "TODO: check the part type" not in text
+    assert "from robotparts.datasheet import Datasheet, Source, Stated" in text
+    assert "datasheet = Datasheet(" in text and "TODO: check the part type" not in text and "extra=" not in text
     wheres = _wheres(text)
     assert set(wheres) == {"nominal_voltage", "rated_torque", "peak_torque", "rated_speed", "gear_ratio", "mass",
                            "buses"}
@@ -192,7 +180,7 @@ def test_the_source_file_loads_with_robotparts_beside_its_raw_file(tmp_path, nam
     from robotparts.datasheet import load_source
     source = load_source(py)
     assert source.file_sha256() == source.sha256                     # the header pins the raw file beside it
-    stated = {**source.values, **source.extra}
+    stated = dict(source.values)
     assert stated and all(value.anchor for value in stated.values())
     for value in stated.values():
         parse(value.anchor)                                           # robotparts' where rule: a source_capture selector
@@ -201,30 +189,30 @@ def test_the_source_file_loads_with_robotparts_beside_its_raw_file(tmp_path, nam
         assert stated["peak_torque"].as_written == "Peak torque" and stated["nominal_voltage"].as_written == "Rated voltage"
 
 
-def test_a_part_with_no_type_of_its_own_gets_the_best_covering_actuator_type_and_a_todo(tmp_path):
+def test_a_source_with_no_part_folder_is_the_same_free_form_datasheet_saved_as_a_placeholder(tmp_path):
     home, source_id = _home(tmp_path, "12-full-datasheet-pdf")
     answer = server_module.App(home).as_spec(source_id)
     text = answer["text"]
-    if spec_module.typed_fields_of(spec_module.ACTUATOR_TYPES[0]) is None:
-        pytest.skip("robotparts.datasheet is not importable here")
-    assert "from robotparts.datasheet import IntegratedServo, Source, Stated" in text
-    assert "# TODO: check the part type: IntegratedServo is a guess" in text
+    assert "from robotparts.datasheet import Datasheet, Source, Stated" in text
+    assert "datasheet = Datasheet(" in text and "TODO: check the part type" not in text
     assert answer["save_as"]["py"].startswith("<part folder>/sources/")
 
 
-def test_a_value_the_type_has_no_field_for_goes_in_extra_and_a_generic_type_takes_all():
+def test_an_open_mode_label_becomes_a_keyword_and_keeps_its_printed_label_as_written():
     rows = [{"id": "a", "key": "peak_torque", "value": 4.8, "unit": "N·m", "raw": "4.8 N·m", "cite": {"label": "Peak"}},
-            {"id": "b", "key": "spec.Noise", "value": 60, "unit": "dB", "raw": "60 dB", "cite": {}}]
-    typed = spec_module.as_stated(rows, source_url="https://acme.example/km.pdf", sha256="ab" * 32,
-                                  manufacturer="Acme", part_type=("robotparts.datasheet", "IntegratedServo"),
-                                  typed_fields={"peak_torque"}, extension=".pdf")
-    assert 'peak_torque=Stated(4.8, "N·m", "Peak")' in typed and '"Noise": Stated(60, "dB")' in typed
-    generic = spec_module.as_stated(rows, source_url="https://acme.example/km.pdf", sha256="ab" * 32,
-                                    manufacturer="Acme", extension=".pdf")
-    assert "datasheet = Datasheet(" in generic and '"peak_torque": Stated(4.8' in generic
-    assert "from robotparts.datasheet import Datasheet, Source, Stated" in generic
-    assert "datasheet = IntegratedServo(" in typed and "values =" not in typed + generic
-    compile(typed, "<typed>", "exec") and compile(generic, "<generic>", "exec")
+            {"id": "b", "key": "spec.Noise level (A)", "value": 60, "unit": "dB", "raw": "60 dB", "cite": {}},
+            {"id": "c", "key": "spec.Lead", "value": 5, "unit": "mm", "raw": "5 mm", "cite": {"label": "Lead"}},
+            {"id": "d", "key": "spec.class", "value": "F", "unit": "", "raw": "F", "cite": {}},
+            {"id": "e", "key": "spec.2nd encoder", "value": "yes", "unit": "", "raw": "yes", "cite": {}}]
+    text = spec_module.as_stated(rows, source_url="https://acme.example/km.pdf", sha256="ab" * 32,
+                                 manufacturer="Acme", extension=".pdf")
+    assert "from robotparts.datasheet import Datasheet, Source, Stated" in text and "datasheet = Datasheet(" in text
+    assert 'peak_torque=Stated(4.8, "N·m", "Peak")' in text
+    assert 'noise_level_a=Stated(60, "dB", "Noise level (A)")' in text
+    assert 'Lead=Stated(5, "mm", "Lead")' in text                     # already a Python name: kept as printed
+    assert "class_=Stated(" in text and "spec_2nd_encoder=Stated(" in text
+    assert "extra=" not in text and "values =" not in text
+    compile(text, "<free form>", "exec")
 
 
 def test_a_value_marked_only_by_its_cell_says_so_in_its_note():
@@ -233,7 +221,7 @@ def test_a_value_marked_only_by_its_cell_says_so_in_its_note():
     wheres = {"a": locate.Where("page=1&xywh=percent:10,20,30,2", "cell",
                                 "the cited block prints 'CAN' 2 times, so the block is marked, not one of them")}
     text = spec_module.as_stated(rows, source_url=None, sha256="ab" * 32, wheres=wheres, extension=".pdf")
-    assert ('"buses": Stated("can", None, where="page=1&xywh=percent:10,20,30,2", note="the cited block prints '
+    assert ('buses=Stated("can", None, where="page=1&xywh=percent:10,20,30,2", note="the cited block prints '
             "'CAN' 2 times, so the block is marked, not one of them\")") in text
     assert "url=" not in text                                         # a saved file with no web address has none
 
