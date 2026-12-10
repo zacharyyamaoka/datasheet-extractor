@@ -261,24 +261,24 @@ def sources_home(tmp_path: pathlib.Path, case: pathlib.Path, values_json: pathli
     return tmp_path / "home", source_id
 
 
-def stated_wheres(text: str) -> dict[str, str]:
-    """{key: where} of every Stated(...) in a source file's text."""
+def stated_wheres(text: str) -> dict[str, str | None]:
+    """{key: the compact selector of its `at=`, None when it has none} of every Spec(...) keyword of a source file's
+    `datasheet = Datasheet(source, ...)`. WHY evaluated here and not by spec.py's reader: the test reads the emitted
+    literal with source_capture's own constructors, independent of the code under test."""
+    import source_capture
     wheres = {}
     for node in ast.walk(ast.parse(text)):
         if isinstance(node, ast.keyword) and isinstance(node.value, ast.Call) and \
-                getattr(node.value.func, "id", None) == "Stated":
-            wheres[node.arg] = next((ast.literal_eval(k.value) for k in node.value.keywords if k.arg == "where"), None)
-        if isinstance(node, ast.Dict):
-            for key, value in zip(node.keys, node.values):
-                if isinstance(value, ast.Call) and getattr(value.func, "id", None) == "Stated":
-                    wheres[ast.literal_eval(key)] = next(
-                        (ast.literal_eval(k.value) for k in value.keywords if k.arg == "where"), None)
+                getattr(node.value.func, "id", None) == "Spec":
+            at = next((k.value for k in node.value.keywords if k.arg == "at"), None)
+            wheres[node.arg] = None if at is None else \
+                eval(compile(ast.Expression(at), "<at>", "eval"), vars(source_capture)).compact()  # noqa: S307
     return wheres
 
 
 @pytest.mark.parametrize("case, selector", [(RECORDED_PDF, PageBox), (BUNDLES / "12-full-datasheet-html", TextQuote)])
 def test_as_spec_prints_a_source_file_whose_every_where_parses_with_source_capture(tmp_path, case, selector):
-    """`extract as-spec <id>` prints a robotparts.datasheet source file; every value's `where` is a source_capture selector."""
+    """`extract as-spec <id>` prints a robotparts.datasheet source file; every value's `at=` is a source_capture selector."""
     home, source_id = sources_home(tmp_path, case, case / "values.json")
     finished = run_extract(["as-spec", source_id, "--home", str(home)], dict(os.environ))
     assert finished.returncode == 0, finished.stderr

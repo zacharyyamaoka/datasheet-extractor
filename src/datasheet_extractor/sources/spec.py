@@ -2,15 +2,16 @@
 clock; `server.App.as_spec` and `extract as-spec` feed them.
 
 - **Source file** (`as_stated`, the default): a whole `user/parts/<id>/sources/<name>.py`, robotparts.datasheet's form
-  (robotparts PEP 0012, 2026-12-10; before it robot_models' PEP 0003): a `Source(...)` header that pins the raw file by
-  sha256, then `datasheet = Datasheet(key=Stated(value, unit, as_written, where=...), ...)`, the incomplete datasheet
-  this one source states, free-form keys (the part file assembles them with `Datasheet.from_sources`; binding one into
-  a model type, `BldcMotor` and the like, is robot_models' `from_part`, a later step). `as_written` is the label as the
-  source prints it; `where` is a
-  source_capture selector for the words that print the value (locate.py), or for the cited cell when they were not
-  located, and the value's note says so.
+  (robotparts PEP 0012, revised again 2026-12-10): a `Source(...)` header that pins the raw file by sha256, then
+  `datasheet = Datasheet(source, key=Spec(value, unit, raw="as printed", at=PageBox(...)|TextQuote(...), note=...))`,
+  the incomplete datasheet this one source states, free-form keys, every value a robotparts `Spec` carrying its source
+  (the part file assembles them with `Datasheet.combine`; binding one into a model type, `BldcMotor` and the like, is
+  robot_models' `from_part`, a later step). `raw` is the label as the source prints it; `at` is the source_capture
+  selector, written as its constructor, for the words that print the value (locate.py), or for the cited cell when
+  they were not located, and the value's note says so.
 - **Spec lines** (`as_spec`, `--spec`): `"key": Spec(...)` entries for a catalogue `parts/<id>/part.py`'s
-  `specs={...}`. robotparts' `Spec` has no `where` field yet, so the selector rides in the note (`where page=1&…`).
+  `specs={...}`. The selector rides in the note (`where page=1&…`): robotparts' `Spec.to_dict()` leaves `at` out of
+  the catalogue JSON, so a catalogue value would lose it there.
 
 WHY the app's job ends here (Zach, 2026-11-16): his part files under robotparts/user/parts/ are the single source of
 truth for a part, so the Sources app never writes one; it hands over text he pastes in, each value carrying where it
@@ -19,6 +20,8 @@ was read.
 
 from __future__ import annotations
 
+import ast
+import dataclasses
 import json
 import math
 import pathlib
@@ -28,7 +31,10 @@ import tomllib
 from keyword import iskeyword
 from urllib.parse import urlsplit
 
+from .. import locate  # noqa: F401  WHY first: it puts source_capture on the path when this environment lacks it
 from .effective import publishable
+from source_capture import SELECTORS
+from source_capture import parse as parse_selector
 
 
 def kept_rows(record: dict, product: str | None = None) -> list[dict]:
@@ -179,8 +185,8 @@ def as_spec(rows: list[dict], *, source_url: str | None, sha256: str | None, ret
     - `source_kind` is `manufacturer` or `retailer` (`source_kind`, judged by robotparts' makers.toml, or `makers`);
       when it had to assume `manufacturer`, the block starts with a `# TODO` comment saying so.
     - `wheres`: {row id: locate.Where}; the selector goes in the note (`where page=1&xywh=…`), before the capture
-      date. WHY the note: robotparts' Spec has no `where` field (python/robotparts/types.py), and an unknown keyword
-      would not construct; once Spec takes `where=`, it moves to its own key.
+      date. WHY the note and not `at=`: robotparts' `Spec.to_dict()` leaves `at` out of the catalogue JSON (it is a
+      source file's field, PEP 0012), so a catalogue part would publish its values with no location.
     """
     if not rows:
         return ""
@@ -222,16 +228,63 @@ def as_spec(rows: list[dict], *, source_url: str | None, sha256: str | None, ret
     return "\n".join(lines) + "\n"
 
 
-# --- the source-file form (robotparts.datasheet Stated) -----------------------------------------------------------------
+# --- the source-file form (robotparts.datasheet: Datasheet(source, key=Spec(..., at=<selector>))) ----------------------
 
 DATASHEET_MODULE = "robotparts.datasheet"
 # A Datasheet's own attributes: a spec under one of these names would be shadowed by it (robotparts datasheet.py).
-RESERVED = frozenset({"specs", "sources", "prefer", "picks"})
+RESERVED = frozenset({"specs", "source", "sources", "prefer", "picks", "why", "reasons"})
+
+# Each selector's leading arguments, written positionally as Zach writes them (`PageBox(1, .2218, .2188, .0621, .0124)`,
+# `TextQuote("CAN H", prefix="Yellow: -,")`); every other field is a keyword, and only when it is not its default.
+_POSITIONAL = {"TextQuote": ("exact",), "TextPosition": ("start", "end"), "PageBox": ("page", "x", "y", "w", "h"),
+               "Page": ("page",), "XPath": ("path",), "Css": ("selector",), "TableCell": ("row", "col"), "Note": ()}
+
+
+def _fraction(value: float, compact) -> str:
+    """The shortest decimal (`.2218`, `0` and `1` as they are) that `compact` reads as `value` does. WHY short: a
+    source file is read by a person; nine places of a page fraction is noise, and the round-trip test pins that no
+    shortening moves the box."""
+    target = compact(value)
+    for places in range(1, 10):
+        text = f"{round(value, places):.{places}f}".rstrip("0").rstrip(".")
+        if compact(float(text)) == target:
+            break
+    else:
+        text = repr(value)
+    if text.startswith("0."):
+        text = text[1:]
+    elif text.startswith("-0."):
+        text = "-" + text[2:]
+    return text if text not in ("", "-0") else "0"
+
+
+def selector_literal(selector) -> str:
+    """A source_capture selector as the Python that builds it: `PageBox(1, .2218, .2188, .0621, .0124)`,
+    `TextQuote("CAN H", prefix="Yellow: -,")`. Its `compact()` equals the selector's (the round-trip test)."""
+    name = type(selector).__name__
+    positional = _POSITIONAL.get(name, ())
+    defaults = {item.name: item.default for item in dataclasses.fields(selector)}
+
+    def literal(field: str, value) -> str:
+        if isinstance(value, float):
+            # WHY the box's own compact form is the judge: x 0.22184 and 0.2218 are one box if they print the same
+            return _fraction(value, lambda number: format(round(number, 9) * 100, ".7f").rstrip("0").rstrip("."))
+        if isinstance(value, str):
+            return _text(value)
+        return repr(value)
+
+    arguments = [literal(field, getattr(selector, field)) for field in positional]
+    for item in dataclasses.fields(selector):
+        value = getattr(selector, item.name)
+        if item.name in positional or value == defaults[item.name]:
+            continue
+        arguments.append(f"{item.name}={literal(item.name, value)}")
+    return f"{name}({', '.join(arguments)})"
 
 
 def keyword_of(key: str) -> str:
     """A field key as a Python keyword for `Datasheet(...)`: a field key (`peak_torque`) as it is; an open-mode label
-    (`spec.Noise level (A)`) in lower snake case (`noise_level_a`). The printed label stays in `as_written`."""
+    (`spec.Noise level (A)`) in lower snake case (`noise_level_a`). The printed label stays in `raw=`."""
     bare = key[len("spec."):] if key.startswith("spec.") else key
     if not (bare.isidentifier() and not bare.startswith("_")):
         bare = re.sub(r"[^0-9a-z]+", "_", bare.lower()).strip("_") or "spec"
@@ -255,21 +308,57 @@ def file_name(source_url: str | None, manufacturer: str | None, media_type: str 
     return name if name[0].isalpha() else f"source_{name}"
 
 
+def read_selector(node: ast.expr):
+    """An `at=` literal (`PageBox(1, .2218, ...)`) parsed back to its source_capture selector, without running the
+    file: only a call to a selector type with literal arguments is read; anything else raises ValueError."""
+    types = {kind.__name__: kind for kind in SELECTORS}
+    if not (isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id in types):
+        raise ValueError(f"not a source_capture selector: {ast.unparse(node)}")
+    return types[node.func.id](*(ast.literal_eval(arg) for arg in node.args),
+                               **{k.arg: ast.literal_eval(k.value) for k in node.keywords})
+
+
+def specs_of(text: str) -> dict[str, ast.Call]:
+    """{key: the `Spec(...)` call} of every keyword of a source file's `datasheet = Datasheet(...)`, read from its text
+    (no imports run): what a test or the bridge demo reads a pasted file by."""
+    out = {}
+    for node in ast.parse(text).body:
+        if isinstance(node, ast.Assign) and any(getattr(t, "id", None) == "datasheet" for t in node.targets) \
+                and isinstance(node.value, ast.Call):
+            out.update({k.arg: k.value for k in node.value.keywords
+                        if k.arg and isinstance(k.value, ast.Call) and getattr(k.value.func, "id", None) == "Spec"})
+    return out
+
+
+def ats_of(text: str) -> dict[str, str]:
+    """{key: the compact selector of its `at=`} for every Spec in a source file's datasheet that has one."""
+    out = {}
+    for key, call in specs_of(text).items():
+        at = next((k.value for k in call.keywords if k.arg == "at"), None)
+        if at is not None:
+            out[key] = read_selector(at).compact()
+    return out
+
+
 def as_stated(rows: list[dict], *, source_url: str | None, sha256: str | None, retrieved_at: str | None = None,
               manufacturer: str | None = None, model: str | None = None, media_type: str | None = None,
               name: str | None = None, extension: str | None = None, wheres: dict | None = None,
               extractor: dict | None = None, makers: dict[str, dict] | None = None, empty: bool = False) -> str:
-    """A whole robotparts.datasheet source file for the kept `rows`, ready to save as `sources/<name>.py` beside the raw file
-    `<name><extension>` (the bundle's `source.<ext>`, the bytes `sha256` pins); "" when there are no rows.
+    """A whole robotparts.datasheet source file for the kept `rows`, ready to save as `sources/<name>.py` beside the raw
+    file `<name><extension>` (the bundle's `source.<ext>`, the bytes `sha256` pins); "" when there are no rows.
 
-    - always `datasheet = Datasheet(...)`, one keyword per key (`keyword_of`), never a model type and never `extra=`.
-      WHY (Zach, 2026-12-10): "the datasheet should be type Datasheet. and it just holds free form spec. you shouldn't
-      directly fill in the Bldc motor from here. thats a later step" -- robot_models' `<Type>.from_part` binds it.
-    - `wheres`: {row id: locate.Where}. A value marked by its OCR line or its cell only says so in its note; one with
-      no location has no `where` and keeps `as_written` as its anchor.
-    - `as_written` is the label the checker read, as the source prints it (`cite.label`); an open-mode label key made
-      into a keyword keeps its printed label there when the cite has none; a value whose label is inside its own
-      sentence has none.
+    - always `datasheet = Datasheet(source, key=Spec(value, unit, raw=..., at=..., note=...), ...)`, one keyword per
+      key (`keyword_of`), never a model type and never `extra=`. WHY (Zach, 2026-12-10): "the datasheet should be type
+      Datasheet. and it just holds free form spec. you shouldn't directly fill in the Bldc motor from here. thats a
+      later step" -- robot_models' `<Type>.from_part` binds it; and "A datasheet should just be a bunch of
+      specifications ... Each Spec, carries it source" (robotparts PEP 0012, revised again 2026-12-10).
+    - `wheres`: {row id: locate.Where}. `at=` is its selector as the constructor that builds it (`selector_literal`):
+      `PageBox(...)`, `TextQuote(...)`, ...; the file imports from source_capture only the selector types it uses. A
+      value marked by its OCR line or its cell only says so in its note; one with no location has no `at`, and its
+      note says why.
+    - `raw=` is the label the checker read, as the source prints it (`cite.label`); an open-mode label key made into a
+      keyword keeps its printed label there when the cite has none; a value whose label is inside its own sentence
+      has none. The unit is left out when there is none.
     - a key given twice (after `keyword_of`) keeps its first line; later ones are commented out, as in `as_spec`.
     - `empty`: with no rows, still the whole file, with an empty `Datasheet()` (`extract_datasheet`'s answer when
       the checker kept nothing), instead of "".
@@ -290,12 +379,40 @@ def as_stated(rows: list[dict], *, source_url: str | None, sha256: str | None, r
     by = " ".join(filter(None, (tool.get("tool") or "datasheet-extractor", tool.get("version"))))
     read_with = f" ({tool['model']})" if tool.get("model") else ""
     about = (f"Read by {by}{read_with}: every value checked against the source by its checker and not rejected in "
-             f"review (the Sources app's Copy as Spec). Each `where` marks the words that print the value in "
-             f"{name}{extension}, the file the sha256 below pins (a source_capture selector); a value marked only by its "
-             f"line or cell says so in its note.")
+             f"review (the Sources app's Copy as Spec). Each `at` marks the words that print the value in "
+             f"{name}{extension}, the file the sha256 below pins (a source_capture selector); a value marked only by "
+             f"its line or cell says so in its note.")
+    specs, seen, used = [], set(), set()
+    for row in rows:
+        key = row["key"]
+        column = names.get(" ".join(((row.get("cite") or {}).get("column") or "").split()))
+        found = (wheres or {}).get(row.get("id"))
+        notes = [f"{column} column" if column else "", row.get("condition") or "", row.get("note") or "",
+                 found.note if found is not None and found.note else ""]
+        value = row.get("value")
+        unit = row.get("unit")
+        keyword = keyword_of(key)
+        bare = key[len("spec."):] if key.startswith("spec.") else key
+        label = (row.get("cite") or {}).get("label") or (bare if keyword != bare else None)
+        arguments = [_value(value)] + ([_text(unit)] if unit else [])
+        if label:
+            arguments.append(f"raw={_text(label)}")
+        if found is not None and found.selector:
+            selector = parse_selector(found.selector)
+            used.add(type(selector).__name__)
+            arguments.append(f"at={selector_literal(selector)}")
+        note = "; ".join(part for part in notes if part)
+        if note:
+            arguments.append(f"note={_text(note)}")
+        lead = "# duplicate key, pick one: " if keyword in seen else ""
+        seen.add(keyword)
+        specs.extend(_wrapped(f"{lead}{keyword}=Spec(", arguments, "),"))
     lines = ['"""' + f"{subject}, as the {what}" + (f" on {host}" if host else "") + " prints it.", "",
              *textwrap.wrap(about, 116), '"""']
-    lines.append(f"from {DATASHEET_MODULE} import Datasheet, Source, Stated")
+    lines.append("from robotparts import Spec")
+    lines.append(f"from {DATASHEET_MODULE} import Datasheet, Source")
+    if used:
+        lines.append(f"from source_capture import {', '.join(sorted(used))}")
     lines += ["", "source = Source(", f"    {_text(title)},"]
     if assumed:
         lines.append('    # TODO: "manufacturer" is a guess (no maker name is known for this source); "retailer" '
@@ -310,33 +427,28 @@ def as_stated(rows: list[dict], *, source_url: str | None, sha256: str | None, r
     if retrieved_at:
         lines.append(f"    read_on={_text(retrieved_at[:10])},")
     lines += [")", ""]
-    stated, seen = [], set()
-    for row in rows:
-        key = row["key"]
-        column = names.get(" ".join(((row.get("cite") or {}).get("column") or "").split()))
-        found = (wheres or {}).get(row.get("id"))
-        notes = [f"{column} column" if column else "", row.get("condition") or "", row.get("note") or "",
-                 found.note if found is not None and found.note else ""]
-        value = row.get("value")
-        unit = row.get("unit")
-        unit_text = "None" if _number(value) is None and not unit else _text(unit or "")
-        keyword = keyword_of(key)
-        bare = key[len("spec."):] if key.startswith("spec.") else key
-        label = (row.get("cite") or {}).get("label") or (bare if keyword != bare else None)
-        arguments = [_value(value), unit_text] + ([_text(label)] if label else [])
-        if found is not None and found.selector:
-            arguments.append(f"where={_text(found.selector)}")
-        note = "; ".join(part for part in notes if part)
-        if note:
-            arguments.append(f"note={_text(note)}")
-        call = f"Stated({', '.join(arguments)})"
-        line = f"{keyword}={call},"
-        if keyword in seen:
-            line = f"# duplicate key, pick one: {line}"
-        seen.add(keyword)
-        stated.append(line)
-    # WHY `datasheet =` (Zach, 2026-12-10): a source file holds its Source and the incomplete datasheet it states
-    lines.append("datasheet = Datasheet(")
-    lines += [f"    {line}" for line in stated]
+    # WHY `datasheet =` (Zach, 2026-12-10): a source file holds its Source and the incomplete datasheet it states;
+    # WHY `Datasheet(source, ...)`: every Spec carries its source, and the Datasheet sets it on each one
+    lines.append("datasheet = Datasheet(source,")
+    lines += [f"    {line}" for line in specs]
     lines.append(")")
     return "\n".join(lines) + "\n"
+
+
+def _wrapped(opening: str, arguments: list[str], closing: str, width: int = 116) -> list[str]:
+    """`opening` + the arguments + `closing`, on one line when it fits in `width`, else broken between arguments with
+    each continuation lined up under the first argument, as Zach's own source files are."""
+    one = opening + ", ".join(arguments) + closing
+    if len(one) <= width or len(arguments) < 2:
+        return [one]
+    # a commented-out duplicate stays commented on every line
+    indent = ("#" + " " * (len(opening) - 1)) if opening.startswith("#") else " " * len(opening)
+    lines, current = [], opening + arguments[0]
+    for argument in arguments[1:]:
+        if len(current) + 2 + len(argument) <= width:
+            current += ", " + argument
+        else:
+            lines.append(current + ",")
+            current = indent + argument
+    lines.append(current + closing)
+    return lines

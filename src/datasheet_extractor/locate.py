@@ -8,7 +8,7 @@ block's location (the same rule as the Source Highlighter's: several matches are
 
     raw_grounding(bundle, block, raw)  -> [Location, ...] (one per line of the value's words) | None
     where(bundle, row)                 -> Where: a source_capture compact selector for the value, and how it was found
-    label_text(bundle, block_ids)      -> the label as the source prints it (a Stated's `as_written`)
+    label_text(bundle, block_ids)      -> the label as the source prints it (a source file Spec's `raw=`)
 
 WHY (Zach, 2026-11-24): "when I click that I want to basically be taken directly not just to the page, but see
 highlighted the exact text that you got that information from. That is how you create a fully linked datasheet all the
@@ -623,7 +623,7 @@ def where(row: dict, bundle: option1.Bundle | None = None) -> Where:
 # --- labels -----------------------------------------------------------------------------------------------------------
 
 def _unescape(text: str) -> str:
-    """A markdown word as the source prints it: escapes and entities undone, no NFKC (a Stated's `as_written` is the
+    """A markdown word as the source prints it: escapes and entities undone, no NFKC (a source file Spec's `raw=` is the
     source's own spelling)."""
     text = re.sub(r"<[^>]+>", " ", text)
     text = re.sub(r"\\([^\w\s])", r"\1", text).replace("**", "").replace("`", "")

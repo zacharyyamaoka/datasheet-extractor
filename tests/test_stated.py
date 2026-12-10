@@ -1,15 +1,19 @@
 """Copy as Spec's source-file form: the kept rows as a whole robotparts.datasheet `sources/<name>.py` (a
-`source = Source(...)` header pinned by sha256, then `datasheet = Datasheet(key=Stated(value, unit, as_written,
-where=...))`, free-form keys), and robotparts' own parts (user/parts) in the product list so a batch can target them.
+`source = Source(...)` header pinned by sha256, then `datasheet = Datasheet(source, key=Spec(value, unit, raw=...,
+at=PageBox(...)|TextQuote(...)))`, free-form keys), and robotparts' own parts (user/parts) in the product list so a
+batch can target them.
 
 WHY robotparts.datasheet (2026-12-10, robotparts PEP 0012): the datasheet types moved there from robot_models; these
 tests pinned the robot_models spelling before and pin the robotparts one now, same intent. WHY always `Datasheet`
 (Zach, 2026-12-10, PEP 0012 revised): "the datasheet should be type Datasheet. and it just holds free form spec. you
 shouldn't directly fill in the Bldc motor from here. thats a later step" -- no model type, no part-type picking.
+WHY `Spec(..., at=<selector>)` and no `Stated(..., where="...")` (Zach, 2026-12-10, PEP 0012 revised again): "I like
+having the spec Spec and the PageBox type its very pythonic. A datasheet should just be a bunch of specifications ...
+Each Spec, carries it source." The tests that pinned the Stated spelling pin the Spec one now, same intent.
 
-The emitted file is loaded with robotparts' own loader beside the raw file it names, and every `where` is parsed
-with source_capture: a paste that would not load, or a selector robotparts' test_every_where_is_a_source_capture_selector
-would refuse, fails here first.
+The emitted file is loaded with robotparts' own loader beside the raw file it names, and every `at=` is built with
+source_capture's own constructors: a paste that would not load, or a selector source_capture would refuse, fails here
+first.
 """
 
 from __future__ import annotations
@@ -57,7 +61,7 @@ from robotparts import RobotPart
 
 sources = Sources(__file__)
 part = RobotPart("{id}", category="actuator", brand="Acme", model="{model}")
-datasheet = Datasheet.from_sources(sources, prefer=[])
+datasheet = Datasheet.combine(sources, prefer=[])
 '''
 
 
@@ -103,13 +107,17 @@ def _repo(tmp_path: pathlib.Path) -> pathlib.Path:
     return repo
 
 
-def _wheres(text: str) -> dict[str, str]:
-    """{key: where} of every Stated(...) keyword in a source file's text."""
+def _wheres(text: str) -> dict[str, str | None]:
+    """{key: the compact selector of its `at=` (None when it has none)} of every Spec(...) keyword in a source file's
+    text, each `at=` built by source_capture's own constructors (not spec.py's reader)."""
+    import source_capture
     out = {}
     for node in ast.walk(ast.parse(text)):
         if isinstance(node, ast.keyword) and isinstance(node.value, ast.Call) and \
-                getattr(node.value.func, "id", None) == "Stated":
-            out[node.arg] = next((ast.literal_eval(k.value) for k in node.value.keywords if k.arg == "where"), None)
+                getattr(node.value.func, "id", None) == "Spec":
+            at = next((k.value for k in node.value.keywords if k.arg == "at"), None)
+            out[node.arg] = None if at is None else \
+                eval(compile(ast.Expression(at), "<at>", "eval"), vars(source_capture)).compact()  # noqa: S307
     return out
 
 
@@ -145,7 +153,7 @@ def test_the_real_robotparts_lists_zachs_own_parts():
 # --- the source file ----------------------------------------------------------------------------------------------
 
 @pytest.mark.parametrize("name", ["12-full-datasheet-pdf", "12-full-datasheet-png", "12-full-datasheet-html"])
-def test_the_source_file_names_the_part_folder_and_every_value_has_its_where(tmp_path, name):
+def test_the_source_file_names_the_part_folder_and_every_value_has_its_at(tmp_path, name):
     repo = _repo(tmp_path)
     home, source_id = _home(tmp_path, name, ["acme-km45-10"])
     answer = server_module.App(home, f"robotparts:{repo}").as_spec(source_id)
@@ -158,8 +166,9 @@ def test_the_source_file_names_the_part_folder_and_every_value_has_its_where(tmp
                                  "raw_from": str(BUNDLES / name / f"source.{arm}"), "product": "acme-km45-10"}
     extension = f".{arm}"
     text = answer["text"]
-    assert "from robotparts.datasheet import Datasheet, Source, Stated" in text
-    assert "datasheet = Datasheet(" in text and "TODO: check the part type" not in text and "extra=" not in text
+    assert "from robotparts import Spec\nfrom robotparts.datasheet import Datasheet, Source\n" in text
+    assert f"from source_capture import {'TextQuote' if arm == 'html' else 'PageBox'}\n" in text
+    assert "datasheet = Datasheet(source," in text and "TODO: check the part type" not in text and "extra=" not in text
     wheres = _wheres(text)
     assert set(wheres) == {"nominal_voltage", "rated_torque", "peak_torque", "rated_speed", "gear_ratio", "mass",
                            "buses"}
@@ -180,25 +189,26 @@ def test_the_source_file_loads_with_robotparts_beside_its_raw_file(tmp_path, nam
     from robotparts.datasheet import load_source
     source = load_source(py)
     assert source.file_sha256() == source.sha256                     # the header pins the raw file beside it
+    from robotparts import Spec
     stated = dict(source.values)
-    assert stated and all(value.anchor for value in stated.values())
+    assert stated and all(isinstance(value, Spec) and value.source is source for value in stated.values())
     for value in stated.values():
-        parse(value.anchor)                                           # robotparts' where rule: a source_capture selector
+        assert value.at is not None and parse(value.anchor) == value.at   # a source_capture selector, round-tripped
     if name.startswith("12-"):
         assert stated["peak_torque"].value == 4.8 and stated["peak_torque"].unit == "N·m"
-        assert stated["peak_torque"].as_written == "Peak torque" and stated["nominal_voltage"].as_written == "Rated voltage"
+        assert stated["peak_torque"].raw == "Peak torque" and stated["nominal_voltage"].raw == "Rated voltage"
 
 
 def test_a_source_with_no_part_folder_is_the_same_free_form_datasheet_saved_as_a_placeholder(tmp_path):
     home, source_id = _home(tmp_path, "12-full-datasheet-pdf")
     answer = server_module.App(home).as_spec(source_id)
     text = answer["text"]
-    assert "from robotparts.datasheet import Datasheet, Source, Stated" in text
-    assert "datasheet = Datasheet(" in text and "TODO: check the part type" not in text
+    assert "from robotparts.datasheet import Datasheet, Source\n" in text and "Stated" not in text
+    assert "datasheet = Datasheet(source," in text and "TODO: check the part type" not in text
     assert answer["save_as"]["py"].startswith("<part folder>/sources/")
 
 
-def test_an_open_mode_label_becomes_a_keyword_and_keeps_its_printed_label_as_written():
+def test_an_open_mode_label_becomes_a_keyword_and_keeps_its_printed_label_as_raw():
     rows = [{"id": "a", "key": "peak_torque", "value": 4.8, "unit": "N·m", "raw": "4.8 N·m", "cite": {"label": "Peak"}},
             {"id": "b", "key": "spec.Noise level (A)", "value": 60, "unit": "dB", "raw": "60 dB", "cite": {}},
             {"id": "c", "key": "spec.Lead", "value": 5, "unit": "mm", "raw": "5 mm", "cite": {"label": "Lead"}},
@@ -206,11 +216,12 @@ def test_an_open_mode_label_becomes_a_keyword_and_keeps_its_printed_label_as_wri
             {"id": "e", "key": "spec.2nd encoder", "value": "yes", "unit": "", "raw": "yes", "cite": {}}]
     text = spec_module.as_stated(rows, source_url="https://acme.example/km.pdf", sha256="ab" * 32,
                                  manufacturer="Acme", extension=".pdf")
-    assert "from robotparts.datasheet import Datasheet, Source, Stated" in text and "datasheet = Datasheet(" in text
-    assert 'peak_torque=Stated(4.8, "N·m", "Peak")' in text
-    assert 'noise_level_a=Stated(60, "dB", "Noise level (A)")' in text
-    assert 'Lead=Stated(5, "mm", "Lead")' in text                     # already a Python name: kept as printed
-    assert "class_=Stated(" in text and "spec_2nd_encoder=Stated(" in text
+    assert "from robotparts.datasheet import Datasheet, Source\n" in text and "datasheet = Datasheet(source," in text
+    assert "from source_capture" not in text                         # no value is located: no selector to import
+    assert 'peak_torque=Spec(4.8, "N·m", raw="Peak")' in text
+    assert 'noise_level_a=Spec(60, "dB", raw="Noise level (A)")' in text
+    assert 'Lead=Spec(5, "mm", raw="Lead")' in text                   # already a Python name: kept as printed
+    assert "class_=Spec(" in text and "spec_2nd_encoder=Spec(" in text
     assert "extra=" not in text and "values =" not in text
     compile(text, "<free form>", "exec")
 
@@ -221,12 +232,13 @@ def test_a_value_marked_only_by_its_cell_says_so_in_its_note():
     wheres = {"a": locate.Where("page=1&xywh=percent:10,20,30,2", "cell",
                                 "the cited block prints 'CAN' 2 times, so the block is marked, not one of them")}
     text = spec_module.as_stated(rows, source_url=None, sha256="ab" * 32, wheres=wheres, extension=".pdf")
-    assert ('buses=Stated("can", None, where="page=1&xywh=percent:10,20,30,2", note="the cited block prints '
-            "'CAN' 2 times, so the block is marked, not one of them\")") in text
+    assert ('buses=Spec("can", at=PageBox(1, .1, .2, .3, .02), note="the cited block prints '
+            "'CAN' 2 times, so the block is marked, not one of them\")") in " ".join(text.split())  # wrapped at 120
+    assert "from source_capture import PageBox\n" in text
     assert "url=" not in text                                         # a saved file with no web address has none
 
 
-def test_the_spec_form_carries_where_in_its_note_until_spec_has_a_where_field(tmp_path):
+def test_the_spec_form_carries_where_in_its_note_since_the_catalogue_json_drops_at(tmp_path):
     home, source_id = _home(tmp_path, "12-full-datasheet-pdf")
     answer = server_module.App(home).as_spec(source_id, form="spec")
     line = next(line for line in answer["text"].splitlines() if '"peak_torque"' in line)
@@ -264,3 +276,55 @@ def test_an_edit_to_raw_clears_the_located_words_and_publish_carries_them_otherw
     assert rows["mass"]["raw_grounding"] is None and rows["peak_torque"]["raw_grounding"]
     published = {row["key"]: row for row in eff.published("p", record, values["source"])["values"]}
     assert "raw_grounding" not in published["mass"] and published["peak_torque"]["raw_grounding"]
+
+
+# --- at=: a selector written as the constructor that builds it ----------------------------------------------------
+
+ROUND_TRIP = ["page=1&xywh=percent:22.18,21.88,6.21,1.24", "page=2&xywh=percent:16.42311,41.6667,5.1333333,1.2399999",
+              "page=1&xywh=percent:0,0,100,100", "page=1&xywh=percent:10,20,30,2&sha256=" + "ab" * 32,
+              "text=CAN%20H", "text=Yellow%3A%20-,CAN%20H", "text=voltage%20-,24%20V,-%20Rated",
+              "page=3&text=1.6%20N%C2%B7m&label=Rated%20torque", "text=a%2Cb%26c%3Dd", 'text=say%20"hi"%20\\%20there',
+              "char=120,131", "xpath=/html/body/table/tr[2]/td[3]", "css=td.value", "page=4",
+              "table=2&row=3&col=4", "heading=Specs&block=abc", "page=1&xywh=percent:33.3333333,0.0000001,0.1,99.9"]
+
+
+def _round_trip(compact: str) -> tuple[str, str, str]:
+    import source_capture
+    literal = spec_module.selector_literal(parse(compact))
+    rebuilt = eval(compile(literal, "<at>", "eval"), vars(source_capture))  # noqa: S307
+    return parse(compact).compact(), rebuilt.compact(), literal
+
+
+@pytest.mark.parametrize("compact", ROUND_TRIP)
+def test_a_selector_literal_builds_the_same_selector_as_its_compact_where(compact):
+    old, new, literal = _round_trip(compact)
+    assert new == old, literal
+    assert spec_module.ats_of(f"datasheet = Datasheet(source, k=Spec(1, at={literal}))") == {"k": old}
+
+
+def test_a_page_box_literal_is_short_and_reads_as_zach_writes_it():
+    _, _, literal = _round_trip("page=1&xywh=percent:22.18,21.88,6.21,1.24")
+    assert literal == "PageBox(1, .2218, .2188, .0621, .0124)"
+    _, _, literal = _round_trip("text=Yellow%3A%20-,CAN%20H")
+    assert literal == 'TextQuote("CAN H", prefix="Yellow: ")'
+
+
+@pytest.mark.parametrize("name", ["12-full-datasheet-pdf", "12-full-datasheet-png", "12-full-datasheet-html",
+                                  "03-simple-table-html", "01-prose-spec-pdf", "02-spec-list-png"])
+def test_every_fixture_where_round_trips_through_its_at_literal(tmp_path, name):
+    """Every value the fixtures locate: `parse(where).compact() == <emitted at=>.compact()`, so writing the selector
+    as Python never moves a box or changes a quote."""
+    from datasheet_extractor import locate
+    home, source_id = _home(tmp_path, name, ["acme-km45-10"])
+    values = json.loads((home / "sources" / source_id / "values.json").read_text(encoding="utf-8"))
+    bundle = option1.Bundle.load(BUNDLES / name)
+    rows = spec_module.kept_rows(eff.effective(values, {"ops": []}))
+    wheres = {row["id"]: locate.where(row, bundle) for row in rows}
+    located = [where.selector for where in wheres.values() if where.selector]
+    assert located
+    for compact in located:
+        old, new, literal = _round_trip(compact)
+        assert new == old, literal
+    text = spec_module.as_stated(rows, source_url=None, sha256="ab" * 32, wheres=wheres, extension=".pdf")
+    assert sorted(_wheres(text).values(), key=str) == sorted(
+        (parse(where.selector).compact() if where.selector else None for where in wheres.values()), key=str)

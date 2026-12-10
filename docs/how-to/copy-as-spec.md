@@ -7,21 +7,39 @@ uv run extract as-spec <source id> [--home DIR] [--product ID] [--spec]
 uv run extract as-spec <source id> --products robotparts:<repo> --product <id> --write
 ```
 
+```python
+from robotparts import Spec
+from robotparts.datasheet import Datasheet, Source
+from source_capture import PageBox
+
+source = Source("KM45-10 — PDF (example.com)", kind="manufacturer", role="datasheet",
+                file="example_datasheet.pdf", sha256="a7a86c02…", read_on="2026-10-29")
+
+datasheet = Datasheet(source,
+    rated_torque=Spec(1.6, "N·m", raw="Rated torque1", at=PageBox(1, .2218, .2188, .0621, .0124),
+                      note="at 25 °C ambient, housing on aluminium plate"),
+    buses=Spec("can", at=PageBox(1, .1642, .4167, .0513, .0124)),
+)
+```
+
 - **Copy as Spec** (default): a whole robotparts.datasheet source file for robotparts `user/parts/<id>/sources/<name>.py`
-  (`from robotparts.datasheet import Datasheet, Source, Stated`): a `source = Source(...)` header pinning the raw file by
-  sha256, then `datasheet = Datasheet(key=Stated(value, unit, "label as
-  printed", where="page=1&xywh=percent:…" | "text=prefix-,exact,-suffix"), ...)`, the incomplete datasheet this one
-  source states. It is always a free-form `Datasheet`: one keyword per field key, never a model type and never
-  `extra=`; an open-mode label that is not a Python name becomes one (`spec.Noise level (A)` → `noise_level_a`) and
-  keeps the printed label in `as_written`. The part's own file assembles its sources with
-  `Datasheet.from_sources(...)`; binding that into a model type (`BldcMotor`, a gearbox, a servo) is a later step,
+  (robotparts PEP 0012, revised again 2026-12-10): a `source = Source(...)` header pinning the raw file by sha256,
+  then `datasheet = Datasheet(source, key=Spec(value, unit, raw="label as printed", at=<selector>, note=...), ...)`,
+  the incomplete datasheet this one source states, every value a robotparts `Spec` that carries its source. `at=` is
+  the value's location as a typed source_capture selector, written as its constructor: `PageBox(page, x, y, w, h)`
+  (fractions of the page) on a PDF or image, `TextQuote("exact", prefix=..., suffix=...)` on a web page, and
+  `TextPosition` / `XPath` where a quote is not unique; the file imports only the selector types it uses. A value
+  marked only by its OCR line or cell says so in its note; one with no location has no `at=`. It is always a
+  free-form `Datasheet`: one keyword per field key, never a model type and never `extra=`; an open-mode label that is
+  not a Python name becomes one (`spec.Noise level (A)` → `noise_level_a`) and keeps the printed label in `raw=`. The
+  part's own file assembles its sources with `Datasheet.combine(...)`; binding that into a model type (`BldcMotor`, a gearbox, a servo) is a later step,
   robot_models' `<Type>.from_part(datasheet, mapping=...)`. The answer names the file to save and the bundle file to
   copy beside it as the raw file.
 - **Write it** (`--write`, with `--product` an own part of a robotparts provider): the extractor writes the source
   file and copies the raw file into the part's `sources/` itself. It never overwrites: if the .py exists it says so,
   exits 1 and changes nothing.
-- **Spec lines** (`--spec`): `"key": Spec(...)` lines for a catalogue `parts/<id>` file's `specs={...}`. robotparts'
-  `Spec` has no `where` field yet, so the selector rides in the note (`where page=1&xywh=…`) until it does.
+- **Spec lines** (`--spec`): `"key": Spec(...)` lines for a catalogue `parts/<id>` file's `specs={...}`. The selector
+  rides in the note (`where page=1&xywh=…`): robotparts' `Spec.to_dict()` leaves `at` out of the catalogue JSON.
 
 `source_kind` comes from robotparts' `makers.toml` (read at each call): a host on a maker's domain is `manufacturer`,
 a known shop (aifitlab, alibaba, aliexpress, omc-stepperonline) a `retailer`, anything else keeps a `# TODO`.

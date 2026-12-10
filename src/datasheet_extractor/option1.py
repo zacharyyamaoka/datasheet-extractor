@@ -533,7 +533,7 @@ def check_value(row: dict, fields: dict[str, Field], bundle: Bundle, part_model:
         on_row = header_label(field, [own_label]) if own_label else None
         on_col = header_label(field, col_texts)
         marked = any(re.search(mark, own) for mark in field.marks)
-        # WHY the label's cells are named in the cite (`label_ids`): a Stated's `as_written` is the label as the
+        # WHY the label's cells are named in the cite (`label_ids`): a source file Spec's `raw=` is the label as the
         # source prints it (locate.attach reads it from these cells), never the checker's normalised text
         header_cells = grid.column_header_cells(block)
         own_cell = grid.own_label_cell(block)

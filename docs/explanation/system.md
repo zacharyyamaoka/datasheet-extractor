@@ -18,7 +18,7 @@ flowchart TB
   check -->|"dropped, with reasons<br/>(Option 2 kept: its box or quote)"| values
   locate --> values[("values.json<br/>every row kept or dropped")]
   values --> app["Sources app<br/>extract serve: queue, review<br/>beside the source, publish"]
-  values --> spec["Copy as Spec<br/>extract as-spec:<br/>Stated(value, unit, label, where)"]
+  values --> spec["Copy as Spec<br/>extract as-spec:<br/>Spec(value, unit, raw=label, at=PageBox(…))"]
   values --> eval["eval/score.py<br/>Option 1 vs Option 2"]
   app --> spec
   spec -.->|"pasted, or written by as-spec"| rp[("robotparts<br/>user/parts/&lt;id&gt;/sources/")]

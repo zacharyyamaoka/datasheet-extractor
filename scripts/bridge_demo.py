@@ -4,14 +4,14 @@
 For each case: replay its recorded Option 1 model reply through today's checker (values.json with raw_grounding),
 put it in a scratch Sources home, take Copy as Spec's source file through the app's own code path
 (`App.as_spec`, as the button and `extract as-spec` do), print it, save it beside its raw file and load it with
-robotparts.datasheet; then draw every `where` box on its page render and read the PDF's own text layer inside each box.
+robotparts.datasheet; then draw every `at` box on its page render and read the PDF's own text layer inside each box.
 
     uv run python scripts/bridge_demo.py --out DIR [--shots DIR]
 
 Cases: the synthetic KM45-10 spec table as a PDF and as an image, the KM60-6 spec list as an image, a prose paragraph
 (tests/fixtures/bundles/), and, when this machine still has the 2026-10-29 eval cache, DEEP Robotics' real J60 Joint
 PDF (a scanned maker's datasheet: its crops stay local, never committed). Each case saves one crop of one value: red
-is the value's `where`, blue dashed the cited cell or block it was narrowed from.
+is the value's `at`, blue dashed the cited cell or block it was narrowed from.
 
 What each box is checked against, never Markdownify's own word index: a PDF's text layer; for a synthetic image, the
 text layer of its twin PDF (the harness printed it from the same layout, tests/fixtures/bundles/README.md); for the
@@ -93,27 +93,14 @@ def replay(case: dict, home: pathlib.Path) -> tuple[str, dict, option1.Bundle]:
 
 
 def wheres_of(text: str) -> dict[str, str]:
-    """{key: where} of every Stated(...) in the pasted file."""
-    out = {}
-    for node in ast.walk(ast.parse(text)):
-        pairs = [(node.arg, node.value)] if isinstance(node, ast.keyword) and isinstance(node.value, ast.Call) else []
-        for key, call in pairs:
-            if isinstance(call, ast.Call) and getattr(call.func, "id", None) == "Stated":
-                found = [ast.literal_eval(k.value) for k in call.keywords if k.arg == "where"]
-                if found:
-                    out[key] = found[0]
-    return out
+    """{key: where} of every Spec(..., at=...) in the pasted file, as the selector's compact form."""
+    return spec.ats_of(text)
 
 
 def notes_of(text: str) -> dict[str, str]:
-    """{key: note} of every Stated(...) that has one."""
-    out = {}
-    for node in ast.walk(ast.parse(text)):
-        pairs = [(node.arg, node.value)] if isinstance(node, ast.keyword) and isinstance(node.value, ast.Call) else []
-        for key, call in pairs:
-            if isinstance(call, ast.Call) and getattr(call.func, "id", None) == "Stated":
-                out.update({key: ast.literal_eval(k.value) for k in call.keywords if k.arg == "note"})
-    return out
+    """{key: note} of every Spec(...) that has one."""
+    return {key: ast.literal_eval(k.value) for key, call in spec.specs_of(text).items()
+            for k in call.keywords if k.arg == "note"}
 
 
 def page_image(source: pathlib.Path, page: int) -> Image.Image:

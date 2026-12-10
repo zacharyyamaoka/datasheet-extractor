@@ -173,7 +173,7 @@ export function reviewTab(host, { sourceId, batch, onChanged }) {
     });
     // WHY the server builds the text (sources/spec.py): the CLI `extract as-spec` prints the very same block, and the
     // part file Zach pastes it into is the source of truth, so the app stops at paste-ready lines.
-    // WHY a source file first (2026-11-24): Zach's own parts moved to sources/<name>.py + Stated(..., where=) on 11-17,
+    // WHY a source file first (2026-11-24): Zach's own parts moved to sources/<name>.py on 11-17 (Spec(..., at=) since 12-10),
     // and "when I click that I want to … see highlighted the exact text that you got that information from" needs
     // each value's where; the catalogue's Spec lines stay one click away.
     const copySpec = async (form) => {

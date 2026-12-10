@@ -4,8 +4,9 @@
 
 The Sources app's last step: a source's kept rows, paste-ready as a robotparts.datasheet source file for robotparts'
 `user/parts/<id>/sources/<name>.py`. A `Source(...)` header pins the raw file by sha256; then
-`datasheet = Datasheet(key=Stated(value, unit, "label as printed", where=...), ...)`, free-form keys (model typing
-is robot_models' `from_part`, a later step). Pure functions: here fed straight from values.json.
+`datasheet = Datasheet(source, key=Spec(value, unit, raw="label as printed", at=PageBox(...)), ...)`, free-form keys,
+every value a robotparts `Spec` carrying its source and a typed source_capture location (model typing is robot_models'
+`from_part`, a later step). Pure functions: here fed straight from values.json.
 """
 
 import json
@@ -33,8 +34,8 @@ written = spec.as_stated(rows, source_url=None, sha256=made["sha256"], manufactu
 print(written)
 
 # %%
-# The spec record it wrote, read back from that text (not retyped): the `Source` it pins and one `Stated` per kept
-# value with the label as printed (each `where` is in the printed text above).
+# The spec record it wrote, read back from that text (not retyped): the `Source` it pins and one `Spec` per kept
+# value with the label as printed (each `at=` is in the printed text above).
 import ast
 
 import matplotlib.pyplot as plt
@@ -53,10 +54,12 @@ axes.text(0, 1, f"Source({ast.literal_eval(source.args[0])!r})", fontsize=16, we
 axes.text(0, 0.885, f"{pinned['file']} · sha256 {pinned['sha256'][:10]}…", fontsize=12, color="#495057", va="top")
 axes.text(0, 0.76, "Datasheet(", fontsize=13, family="monospace", va="top", color="#868e96")
 for index, keyword in enumerate(datasheet.keywords):
-    stated = [ast.literal_eval(argument) for argument in keyword.value.args]   # value, unit, label as printed
+    stated = [ast.literal_eval(argument) for argument in keyword.value.args] + [""]   # value, unit (when it has one)
+    printed = {k.arg: k.value for k in keyword.value.keywords}
     y = 0.65 - index * 0.1
     axes.text(0.04, y, keyword.arg, fontsize=13.5, family="monospace", va="top")
-    axes.text(0.45, y, f"{stated[0]} {stated[1]}", fontsize=13.5, va="top", weight="bold")
-    axes.text(0.66, y, f'"{stated[2]}"', fontsize=12.5, va="top", color="#1971c2")
+    axes.text(0.45, y, f"{stated[0]} {stated[1]}".strip(), fontsize=13.5, va="top", weight="bold")
+    if "raw" in printed:
+        axes.text(0.66, y, f'"{ast.literal_eval(printed["raw"])}"', fontsize=12.5, va="top", color="#1971c2")
 axes.text(0, 0.65 - len(datasheet.keywords) * 0.1, ")", fontsize=13, family="monospace", va="top", color="#868e96")
 figure.tight_layout()
