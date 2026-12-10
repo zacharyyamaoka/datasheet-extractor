@@ -8,21 +8,30 @@ docs home alike. The depth lives in docs/; the docs home includes the marked sec
 <!-- --8<-- [start:overview] -->
 **A field list in, checked values out — each pointing at the words in the source that print it.**
 
-Markdownify's CONTRACT §7 seam (`fields.json` → `values.json`) for datasheets: a PDF, a page image or a saved web
-page. A model proposes values; code, not the model, checks each one against the source and keeps it only if it is
-printed there under the field's label, then narrows its location to the exact words (a source_capture selector). It
-knows nothing about robot parts: the consumer supplies the fields (`fields/actuator.json` is robotparts' vocabulary).
+Give it a datasheet (a PDF, a page image or a saved web page) and get back its specs as typed values (a number and its
+unit), each linked to the exact spot on the page where it is printed.
 
-- **`extract_datasheet(Source.from_file(path), fields)`** (`extract datasheet <file>`) — the one call: a source in,
-  its robotparts source file out, held by three gates (API, synthetic hidden truth, human-verified goldens).
-- **`extract`** — the step under it: one source, one model call, Option 1 (Markdownify bundle, the model cites block
-  and cell ids) or Option 2 (one shot on the raw source), with the logged-in `claude` or `codex` CLI. No API keys.
-- **The Sources app** (`extract serve`) — add files and URLs, watch the queue, review each value beside its
-  highlighted source, publish one datasheet per product.
-- **Copy as Spec** (`extract as-spec`) — the kept rows as a paste-ready robotparts.datasheet source file, every value a
-  robotparts `Spec` with where it is printed: `datasheet = Datasheet(source, key=Spec(..., at=PageBox(...)), ...)`,
-  free-form keys. It never picks a model type; binding the
-  assembled datasheet into one (`BldcMotor`, ...) is robot_models' `from_part`.
+**Why trust it**
+
+- An AI model reads the sheet and proposes values. It doesn't get the last word.
+- Plain code then checks that every value is actually printed in the source, next to its label. Any that isn't gets
+  dropped, with the reason.
+- Example: a sheet prints "Red: V+ (18-28 V)" in its wiring list. The model offers it as `voltage_min` /
+  `voltage_max`; the check drops both, because no "voltage" label sits beside it. Nothing unverified gets through.
+
+**What you tell it:** the list of fields you care about, e.g. `fields/actuator.json` for robot actuators.
+
+**Ways to use it**
+
+- **In Python or the terminal** — `extract_datasheet(Source.from_file(path), fields)`, or `extract datasheet <file>`:
+  one datasheet in, its checked values out as a ready-to-save Python file.
+- **The Sources app** — `extract serve`: add files and URLs, then review each value beside its highlighted spot on the
+  page before you publish.
+- **Copy as Spec** — `extract as-spec`: the checked values as paste-ready Python, each one a `Spec(value, unit)` that
+  remembers where it is printed.
+
+It runs on your logged-in `claude` or `codex` CLI, no API key. How the pieces fit:
+[How it works](https://zacharyyamaoka.github.io/datasheet-extractor/explanation/system/).
 
 📖 **[Docs](https://zacharyyamaoka.github.io/datasheet-extractor/)** · [Gallery](https://zacharyyamaoka.github.io/datasheet-extractor/gallery/) · [Contract](https://zacharyyamaoka.github.io/datasheet-extractor/explanation/contract/) · [Decisions](https://zacharyyamaoka.github.io/datasheet-extractor/peps/)
 <!-- --8<-- [end:overview] -->
