@@ -16,7 +16,7 @@ opens no browser window. WHY: Zach's no-focus-steal rule — a tool never fronts
     GET  /api/sources/<id>/prompt          text/plain: the prompt for any AI agent
     POST /api/sources/<id>/publish         published/<product>/<source>.json for every assigned product
     GET  /api/sources/<id>/spec[?product=&form=stated|spec]   {text, count, form, save_as}: the kept rows, paste-
-                                           ready (Copy as Spec): a robot_models source file (stated, the default) or
+                                           ready (Copy as Spec): a robotparts.datasheet source file (stated, the default) or
                                            robotparts Spec(...) lines (spec); every value with its `where`
 """
 
@@ -288,7 +288,7 @@ class App:
     def as_spec(self, source_id: str, product: str | None = None, form: str | None = None) -> dict:
         """{text, count, form, save_as}: the source's kept rows (of one product, when given), paste-ready (spec.py).
 
-        `form`: `stated` (default) is a whole robot_models source file for `user/parts/<id>/sources/<name>.py`;
+        `form`: `stated` (default) is a whole robotparts.datasheet source file for `user/parts/<id>/sources/<name>.py`;
         `spec` is `"key": Spec(...)` lines for a catalogue part file. Each value's `where` is found in the bundle
         (locate.py). `save_as` names where the file and the raw file go (`product`'s user/parts folder, else the one
         product the rows are assigned to), and the bundle file to copy as the raw file."""

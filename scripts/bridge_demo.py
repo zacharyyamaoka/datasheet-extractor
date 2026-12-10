@@ -4,7 +4,7 @@
 For each case: replay its recorded Option 1 model reply through today's checker (values.json with raw_grounding),
 put it in a scratch Sources home, take Copy as Spec's source file through the app's own code path
 (`App.as_spec`, as the button and `extract as-spec` do), print it, save it beside its raw file and load it with
-robot_models; then draw every `where` box on its page render and read the PDF's own text layer inside each box.
+robotparts.datasheet; then draw every `where` box on its page render and read the PDF's own text layer inside each box.
 
     uv run python scripts/bridge_demo.py --out DIR [--shots DIR]
 
@@ -235,12 +235,12 @@ def main(argv: list[str] | None = None) -> int:
         shutil.copyfile(answer["save_as"]["raw_from"], raw)
         print(f"\n===== {case['label']}: {answer['count']} kept values -> {py}\n")
         print(answer["text"])
-        loaded = "robot_models not importable here"
+        loaded = "robotparts not importable here"
         if spec.typed_fields_of(spec.ACTUATOR_TYPES[0]) is not None:
-            from robot_models.datasheet import load_source
+            from robotparts.datasheet import load_source
             source = load_source(py)
             stated = {**source.values, **source.extra}
-            loaded = (f"loads with robot_models: {len(stated)} values, sha256 "
+            loaded = (f"loads with robotparts: {len(stated)} values, sha256 "
                       f"{'matches' if source.file_sha256() == source.sha256 else 'DIFFERS from'} {raw.name}")
         print(f"  {loaded}")
         rows = {row["key"]: row for row in values["values"] if row["verdict"] == "kept"}

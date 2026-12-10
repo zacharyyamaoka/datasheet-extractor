@@ -298,7 +298,7 @@ def _home(tmp_path, with_bundle=False):
 def test_cli_as_spec_prints_the_block_for_a_source(tmp_path, capsys):
     from datasheet_extractor import cli
     home = _home(tmp_path)
-    # WHY --spec (2026-11-24): the default form is now the robot_models source file; Spec lines sit behind the flag
+    # WHY --spec (2026-11-24): the default form is now the source file (robot_models then, robotparts.datasheet since 12-10); Spec lines sit behind the flag
     assert cli.main(["as-spec", SHA[:12], "--home", str(home), "--spec"]) == 0
     out = capsys.readouterr().out
     assert list(_entries(out)) == ["rated_torque", "torque_constant", "drivetrain", "mass", "model_note", "backlash"]

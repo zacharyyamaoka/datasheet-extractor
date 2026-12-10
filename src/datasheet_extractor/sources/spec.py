@@ -1,9 +1,10 @@
 """Copy as Spec: a source's kept rows as paste-ready robotparts lines, in one of two forms. Pure functions: no disk, no
 clock; `server.App.as_spec` and `extract as-spec` feed them.
 
-- **Source file** (`as_stated`, the default): a whole `user/parts/<id>/sources/<name>.py`, robot_models' form since
-  2026-11-17 (PEP 0003): a `Source(...)` header that pins the raw file by sha256, then `values = <Type>(key=Stated(
-  value, unit, as_written, where=...), ...)`. `as_written` is the label as the source prints it; `where` is a
+- **Source file** (`as_stated`, the default): a whole `user/parts/<id>/sources/<name>.py`, robotparts.datasheet's form
+  (robotparts PEP 0012, 2026-12-10; before it robot_models' PEP 0003): a `Source(...)` header that pins the raw file by
+  sha256, then `datasheet = <Type>(key=Stated(value, unit, as_written, where=...), ...)`, the incomplete datasheet
+  this one source states (the part file assembles them with `<Type>.from_sources`). `as_written` is the label as the source prints it; `where` is a
   source_capture selector for the words that print the value (locate.py), or for the cited cell when they were not
   located, and the value's note says so.
 - **Spec lines** (`as_spec`, `--spec`): `"key": Spec(...)` entries for a catalogue `parts/<id>/part.py`'s
@@ -221,9 +222,10 @@ def as_spec(rows: list[dict], *, source_url: str | None, sha256: str | None, ret
     return "\n".join(lines) + "\n"
 
 
-# --- the source-file form (robot_models Stated) ------------------------------------------------------------------------
+# --- the source-file form (robotparts.datasheet Stated) -----------------------------------------------------------------
 
-GENERIC_TYPE = ("robot_models.datasheet", "Datasheet")
+DATASHEET_MODULE = "robotparts.datasheet"
+GENERIC_TYPE = (DATASHEET_MODULE, "Datasheet")
 
 
 def _identifier(key: str) -> bool:
@@ -245,12 +247,13 @@ def file_name(source_url: str | None, manufacturer: str | None, media_type: str 
     return name if name[0].isalpha() else f"source_{name}"
 
 
-# robot_models, read only to tell a type's typed fields from its `extra` (never needed to emit the text). WHY the
-# sibling checkout as a fallback: robotparts' own user/ package finds it the same way (ROBOT_MODELS_SRC overrides).
-ROBOT_MODELS_SRC = pathlib.Path(os.environ.get("ROBOT_MODELS_SRC", "/home/bam/robot_models/src"))
+# robotparts' Python package, read only to tell a type's typed fields from its `extra` (never needed to emit the text).
+# WHY a path and not a dependency: robotparts is not a pip package; the sibling checkout is the fallback
+# ($ROBOTPARTS_PYTHON overrides). WHY robotparts (2026-12-10, robotparts PEP 0012): the datasheet types moved there from
+# robot_models, which no longer has a `datasheet` module.
+ROBOTPARTS_PYTHON = pathlib.Path(os.environ.get("ROBOTPARTS_PYTHON", "/home/bam/robotparts/python"))
 # The actuator types a source's fields are matched against when the part names none (most fields stated wins).
-ACTUATOR_TYPES = (("robot_models.actuators.servo", "IntegratedServo"), ("robot_models.actuators.servo", "BldcMotor"),
-                  ("robot_models.actuators.servo", "Gearbox"))
+ACTUATOR_TYPES = ((DATASHEET_MODULE, "IntegratedServo"), (DATASHEET_MODULE, "BldcMotor"), (DATASHEET_MODULE, "Gearbox"))
 
 
 def _type(part_type: tuple[str, str]):
@@ -258,9 +261,9 @@ def _type(part_type: tuple[str, str]):
     try:
         return getattr(importlib.import_module(module), name)
     except ImportError:
-        if not ROBOT_MODELS_SRC.is_dir() or str(ROBOT_MODELS_SRC) in sys.path:
+        if not ROBOTPARTS_PYTHON.is_dir() or str(ROBOTPARTS_PYTHON) in sys.path:
             return None
-        sys.path.append(str(ROBOT_MODELS_SRC))
+        sys.path.append(str(ROBOTPARTS_PYTHON))
         try:
             return getattr(importlib.import_module(module), name)
         except (ImportError, AttributeError):
@@ -270,8 +273,8 @@ def _type(part_type: tuple[str, str]):
 
 
 def typed_fields_of(part_type: tuple[str, str] | None) -> set[str] | None:
-    """The typed field names of a robot_models type; set() for the generic `Datasheet`; None when robot_models is not
-    importable here (then every key that is a Python name is written as a keyword)."""
+    """The typed field names of a robotparts.datasheet type; set() for the generic `Datasheet`; None when robotparts is
+    not importable here (then every key that is a Python name is written as a keyword)."""
     if part_type is None or tuple(part_type) == GENERIC_TYPE:
         return set()
     found = _type(part_type)
@@ -280,7 +283,7 @@ def typed_fields_of(part_type: tuple[str, str] | None) -> set[str] | None:
 
 def guess_type(keys: list[str]) -> tuple[str, str] | None:
     """The actuator type whose typed fields cover most of `keys` (ties: integrated servo, then motor, then gearbox);
-    None when robot_models is not importable or no key is covered."""
+    None when robotparts is not importable or no key is covered."""
     best, best_count = None, 0
     for candidate in ACTUATOR_TYPES:
         fields = typed_fields_of(candidate)
@@ -297,13 +300,13 @@ def as_stated(rows: list[dict], *, source_url: str | None, sha256: str | None, r
               name: str | None = None, extension: str | None = None, part_type: tuple[str, str] | None = None,
               type_guessed: bool = False, typed_fields: set[str] | None = None, wheres: dict | None = None,
               extractor: dict | None = None, makers: dict[str, dict] | None = None) -> str:
-    """A whole robot_models source file for the kept `rows`, ready to save as `sources/<name>.py` beside the raw file
+    """A whole robotparts.datasheet source file for the kept `rows`, ready to save as `sources/<name>.py` beside the raw file
     `<name><extension>` (the bundle's `source.<ext>`, the bytes `sha256` pins); "" when there are no rows.
 
-    - `part_type`: (module, class) the part resolves its sources with (`products.part_type`); None is robot_models'
+    - `part_type`: (module, class) the part resolves its sources with (`products.part_type`); None is robotparts'
       generic `Datasheet`, every value under `extra`. `type_guessed` adds a `# TODO` to check it.
     - `typed_fields`: the type's typed field names; a key outside them goes in `extra={...}`. None: every key that is a
-      Python name is written as a keyword (robot_models refuses an unknown one at load, naming the nearest field).
+      Python name is written as a keyword (robotparts refuses an unknown one at load, naming the nearest field).
     - `wheres`: {row id: locate.Where}. A value marked by its OCR line or its cell only says so in its note; one with
       no location has no `where` and keeps `as_written` as its anchor.
     - `as_written` is the label the checker read, as the source prints it (`cite.label`); a value whose label is
@@ -334,10 +337,11 @@ def as_stated(rows: list[dict], *, source_url: str | None, sha256: str | None, r
              f"line or cell says so in its note.")
     lines = ['"""' + f"{subject}, as the {what}" + (f" on {host}" if host else "") + " prints it.", "",
              *textwrap.wrap(about, 116), '"""']
-    typed_import = f"from {module} import {type_name}" if (module, type_name) != GENERIC_TYPE else None
-    if typed_import:
-        lines.append(typed_import)
-    lines.append("from robot_models.datasheet import " + ("Datasheet, " if not typed_import else "") + "Source, Stated")
+    if module == DATASHEET_MODULE:
+        lines.append(f"from {DATASHEET_MODULE} import {type_name}, Source, Stated")
+    else:                                         # a part type defined outside robotparts.datasheet
+        lines.append(f"from {module} import {type_name}")
+        lines.append(f"from {DATASHEET_MODULE} import Source, Stated")
     lines += ["", "source = Source(", f"    {_text(title)},"]
     if assumed:
         lines.append('    # TODO: "manufacturer" is a guess (no maker name is known for this source); "retailer" '
@@ -355,7 +359,7 @@ def as_stated(rows: list[dict], *, source_url: str | None, sha256: str | None, r
     if type_guessed or part_type is None:
         lines.append(f"# TODO: check the part type: {type_name} is "
                      + ("a guess from which fields the source states" if part_type else
-                        "robot_models' generic one (every value under extra); use the part's own"))
+                        "robotparts' generic one (every value under extra); use the part's own"))
     typed, extra, seen = [], [], set()
     for row in rows:
         key = row["key"]
@@ -381,7 +385,8 @@ def as_stated(rows: list[dict], *, source_url: str | None, sha256: str | None, r
             line = f"# duplicate key, pick one: {line}"
         seen.add(key)
         (typed if as_keyword else extra).append(line)
-    lines.append(f"values = {type_name}(")
+    # WHY `datasheet =` (Zach, 2026-12-10): a source file holds its Source and the incomplete datasheet it states
+    lines.append(f"datasheet = {type_name}(")
     lines += [f"    {line}" for line in typed]
     if extra:
         lines.append("    extra={")

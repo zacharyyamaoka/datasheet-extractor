@@ -47,10 +47,11 @@ def part_py(path: pathlib.Path) -> dict | None:
 
 
 def part_type(folder: pathlib.Path) -> tuple[str, str] | None:
-    """(module, class) of the robot_models type an own part's file resolves its sources with:
-    `IntegratedServo.from_sources(...)` imported `from robot_models.actuators.servo import IntegratedServo` gives
-    ("robot_models.actuators.servo", "IntegratedServo"). None when the file has no `<Type>.from_sources` (a part still
-    on `specs={...}`). Read with `ast`, never imported, as `part_py`."""
+    """(module, class) of the robotparts.datasheet type an own part's file resolves its sources with:
+    `IntegratedServo.from_sources(...)` imported `from robotparts.datasheet import IntegratedServo` gives
+    ("robotparts.datasheet", "IntegratedServo"). A part file still in the old form (imported from robot_models, before
+    robotparts PEP 0012) reads as the same-named robotparts.datasheet type, where that type now lives. None when the
+    file has no `<Type>.from_sources` (a part still on `specs={...}`). Read with `ast`, never imported, as `part_py`."""
     folder = pathlib.Path(folder)
     try:
         tree = ast.parse((folder / f"{folder.name}.py").read_text(encoding="utf-8"))
@@ -63,6 +64,8 @@ def part_type(folder: pathlib.Path) -> tuple[str, str] | None:
         return None
     module = next((node.module for node in ast.walk(tree) if isinstance(node, ast.ImportFrom) and node.module
                    and any((alias.asname or alias.name) == name for alias in node.names)), None)
+    if module and (module == "robot_models" or module.startswith("robot_models.")):
+        module = "robotparts.datasheet"
     return (module, name) if module else None
 
 

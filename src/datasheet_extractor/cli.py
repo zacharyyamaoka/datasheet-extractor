@@ -12,9 +12,11 @@ left out.
 DIR/llm/ keeps the call's prompt, schema, argv, raw events.jsonl and the parsed output.
 
 `extract serve [--port 0] [--home DIR] [--products …]` runs the Sources app instead (CONTRACT.md; sources/server.py).
-`extract as-spec <source id> [--home DIR] [--product ID] [--spec]` prints a source's kept rows, paste-ready: a whole
-robot_models source file (`Stated(..., where=...)`, for robotparts user/parts), or with `--spec` `Spec(...)` lines for a
-catalogue part file.
+`extract as-spec <source id> [--home DIR] [--product ID] [--spec] [--write]` prints a source's kept rows, paste-ready: a
+whole robotparts.datasheet source file (`source = Source(...)` + `datasheet = <Type>(key=Stated(..., where=...))`, for
+robotparts user/parts), or with `--spec` `Spec(...)` lines for a catalogue part file. `--write` (with `--product`, an
+own part of a robotparts provider) writes the source file and copies its raw file into that part's `sources/` instead;
+it refuses, changing nothing, when the .py already exists.
 """
 
 from __future__ import annotations
@@ -86,13 +88,15 @@ def extract(source: pathlib.Path, fields_path: pathlib.Path, option: int, backen
 
 
 def as_spec_main(argv: list[str]) -> int:
-    """`extract as-spec <source id> [--home DIR] [--product ID] [--products SPEC] [--spec]`: the Copy as Spec text on
-    stdout (the same text the Sources app's buttons copy), for an agent or a pipe; where to save it on stderr. Exit 1
-    with the reason on stderr when there is no such source or nothing is kept."""
+    """`extract as-spec <source id> [--home DIR] [--product ID] [--products SPEC] [--spec] [--write]`: the Copy as Spec
+    text on stdout (the same text the Sources app's buttons copy), for an agent or a pipe; where to save it on stderr.
+    Exit 1 with the reason on stderr when there is no such source or nothing is kept. `--write` (needs `--product`, an
+    own part of a robotparts provider) writes the text to `save_as["py"]` and copies `save_as["raw_from"]` to
+    `save_as["raw"]` instead of printing; it refuses ("... exists", exit 1, nothing changed) when the .py is there."""
     from .sources.server import ApiError, App
     from .sources.store import default_home
     parser = argparse.ArgumentParser(prog="extract as-spec", description="A source's kept rows (not rejected, kept by "
-                                     "the checker, or added by hand), paste-ready: a robot_models source file for "
+                                     "the checker, or added by hand), paste-ready: a robotparts.datasheet source file for "
                                      "robotparts user/parts/<id>/sources/<name>.py (default), or `\"key\": Spec(...)` "
                                      "lines for a catalogue part file's `specs={...}` (--spec). Every value carries "
                                      "where the source prints it.")
@@ -104,7 +108,17 @@ def as_spec_main(argv: list[str]) -> int:
     parser.add_argument("--products", help="robotparts:<repo> | file:<path>/products.json, as for `extract serve`")
     parser.add_argument("--spec", action="store_true", help="robotparts Spec(...) lines (a catalogue parts/<id> file) "
                         "instead of a source file")
+    parser.add_argument("--write", action="store_true", help="write the source file and a copy of its raw file into "
+                        "the --product's robotparts user/parts folder (sources/<name>.py + sources/<name>.<ext>); "
+                        "refuses, changing nothing, when the .py exists")
     arguments = parser.parse_args(argv)
+    if arguments.write and arguments.spec:
+        print("extract as-spec: --write writes a source file; it does not take --spec", file=sys.stderr)
+        return 2
+    if arguments.write and not arguments.product:
+        print("extract as-spec: --write needs --product <id>, the robotparts user/parts part to write into",
+              file=sys.stderr)
+        return 2
     try:
         app = App(arguments.home, arguments.products)
         answer = app.as_spec(arguments.source, arguments.product, "spec" if arguments.spec else "stated")
@@ -118,12 +132,47 @@ def as_spec_main(argv: list[str]) -> int:
         print(f"extract as-spec: no kept rows in source {arguments.source}"
               + (f" for product {arguments.product}" if arguments.product else ""), file=sys.stderr)
         return 1
+    if arguments.write:
+        return _write_source_file(app, arguments.product, answer)
     sys.stdout.write(answer["text"])
     save_as = answer.get("save_as")
     if save_as:
         print(f"extract as-spec: save as {save_as['py']}", file=sys.stderr)
         if save_as.get("raw_from"):
             print(f"  beside the raw file {save_as['raw']} (a copy of {save_as['raw_from']})", file=sys.stderr)
+    return 0
+
+
+def _write_source_file(app, product: str, answer: dict) -> int:
+    """`as-spec --write`: the source file to `save_as["py"]` and its raw file copied to `save_as["raw"]`.
+    WHY (Zach, 2026-12-10): "The extractor is the only thing that writes source files" — so it writes them itself,
+    but never over one already there (a hand edit or an earlier read would be lost); exit 1 and change nothing."""
+    import shutil
+
+    from .sources.products import RobotParts
+    entry = app.catalog.get(product) or {}
+    save_as = answer.get("save_as") or {}
+    if entry.get("provider") != RobotParts.USER or not entry.get("folder"):
+        print(f"extract as-spec: --write needs a robotparts user/parts part; {product!r} has no part folder "
+              f"(provider {entry.get('provider') or 'none'}; pass --products robotparts:<repo>)", file=sys.stderr)
+        return 1
+    py, raw = pathlib.Path(save_as["py"]), pathlib.Path(save_as["raw"])
+    raw_from = pathlib.Path(save_as["raw_from"]) if save_as.get("raw_from") else None
+    if py.exists():
+        print(f"extract as-spec: {py} exists; not overwritten (move it aside to write a fresh one)", file=sys.stderr)
+        return 1
+    if raw_from is None or not raw_from.is_file():
+        print("extract as-spec: the source's raw file is not readable (no bundle), so its source file cannot pin it; "
+              "nothing written", file=sys.stderr)
+        return 1
+    if raw.exists() and raw.read_bytes() != raw_from.read_bytes():
+        print(f"extract as-spec: {raw} exists with other bytes; not overwritten, nothing written", file=sys.stderr)
+        return 1
+    py.parent.mkdir(parents=True, exist_ok=True)
+    if not raw.exists():
+        shutil.copyfile(raw_from, raw)
+    py.write_text(answer["text"], encoding="utf-8")
+    print(f"extract as-spec: wrote {py} ({answer['count']} values) beside {raw.name}", file=sys.stderr)
     return 0
 
 
@@ -179,13 +228,13 @@ def as_spec_run(out: pathlib.Path, url: str | None, form: str = "spec", retrieve
 def as_spec_run_main(argv: list[str]) -> int:
     """`extract as-spec-run <run dir> [--url URL] [--retrieved-at ISO] [--makers makers.toml] [--stated]`."""
     parser = argparse.ArgumentParser(prog="extract as-spec-run", description="Copy as Spec for one finished extract "
-                                     "run directory: `\"key\": Spec(...)` lines (default) or a robot_models source "
+                                     "run directory: `\"key\": Spec(...)` lines (default) or a robotparts.datasheet source "
                                      "file (--stated), each value cited to --url.")
     parser.add_argument("run", type=pathlib.Path, help="an `extract ... --out DIR` directory")
     parser.add_argument("--url", help="the URL the source was fetched from (what each value cites)")
     parser.add_argument("--retrieved-at", help="when it was fetched (ISO 8601)")
     parser.add_argument("--makers", type=pathlib.Path, help="the makers.toml that judges source_kind")
-    parser.add_argument("--stated", action="store_true", help="a robot_models source file instead of Spec lines")
+    parser.add_argument("--stated", action="store_true", help="a robotparts.datasheet source file instead of Spec lines")
     arguments = parser.parse_args(argv)
     answer = as_spec_run(arguments.run, arguments.url, "stated" if arguments.stated else "spec",
                          arguments.retrieved_at, arguments.makers)

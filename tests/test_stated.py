@@ -1,8 +1,11 @@
-"""Copy as Spec's source-file form: the kept rows as a whole robot_models `sources/<name>.py` (a `Source(...)` header
-pinned by sha256, then `values = <Type>(key=Stated(value, unit, as_written, where=...))`), and robotparts' own parts
-(user/parts) in the product list so a batch can target them.
+"""Copy as Spec's source-file form: the kept rows as a whole robotparts.datasheet `sources/<name>.py` (a
+`source = Source(...)` header pinned by sha256, then `datasheet = <Type>(key=Stated(value, unit, as_written,
+where=...))`), and robotparts' own parts (user/parts) in the product list so a batch can target them.
 
-The emitted file is loaded with robot_models' own loader beside the raw file it names, and every `where` is parsed
+WHY robotparts.datasheet (2026-12-10, robotparts PEP 0012): the datasheet types moved there from robot_models; these
+tests pinned the robot_models spelling before and pin the robotparts one now, same intent.
+
+The emitted file is loaded with robotparts' own loader beside the raw file it names, and every `where` is parsed
 with source_capture: a paste that would not load, or a selector robotparts' test_every_where_is_a_source_capture_selector
 would refuse, fails here first.
 """
@@ -13,7 +16,6 @@ import ast
 import json
 import pathlib
 import shutil
-import sys
 
 import pytest
 from source_capture import PageBox, TextQuote, parse
@@ -30,16 +32,20 @@ from datasheet_extractor.values import document
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 BUNDLES = ROOT / "tests" / "fixtures" / "bundles"
 FIELDS = fields_module.load(ROOT / "fields" / "actuator.json")
-ROBOT_MODELS = spec_module.ROBOT_MODELS_SRC
 ROBOTPARTS = pathlib.Path("/home/bam/robotparts")
-needs_robot_models = pytest.mark.skipif(not (ROBOT_MODELS / "robot_models").is_dir(),
-                                        reason="robot_models is not on this machine")
+
+
+def _has_robotparts_datasheet() -> bool:
+    return spec_module.typed_fields_of(spec_module.ACTUATOR_TYPES[0]) is not None   # adds ROBOTPARTS_PYTHON if needed
+
+
+needs_robotparts_datasheet = pytest.mark.skipif(not _has_robotparts_datasheet(),
+                                                reason="robotparts.datasheet is not importable on this machine")
 
 PART_PY = '''from robotparts import RobotPart
 part = RobotPart("{id}", category="actuator", brand="Acme", model="{model}")
 '''
-SOURCED_PART_PY = '''from robot_models.actuators.servo import IntegratedServo
-from robot_models.datasheet import Sources
+SOURCED_PART_PY = '''from robotparts.datasheet import IntegratedServo, Sources
 
 from robotparts import RobotPart
 
@@ -122,8 +128,14 @@ def test_the_robotparts_provider_lists_own_parts_first_with_their_folder(tmp_pat
 def test_an_own_parts_type_is_read_from_its_from_sources_call_without_importing_it(tmp_path):
     repo = _repo(tmp_path)
     folder = repo / "user" / "parts" / "actuators" / "servo" / "acme-km45-10"
-    assert products_module.part_type(folder) == ("robot_models.actuators.servo", "IntegratedServo")
+    assert products_module.part_type(folder) == ("robotparts.datasheet", "IntegratedServo")
     assert products_module.part_type(repo / "user" / "parts" / "power" / "acme-psu") is None
+    # a part file still in the pre-2026-12-10 form reads as the same type where it lives now
+    (folder / "acme-km45-10.py").write_text(SOURCED_PART_PY.replace(
+        "from robotparts.datasheet import IntegratedServo, Sources",
+        "from robot_models.actuators.servo import IntegratedServo\nfrom robot_models.datasheet import Sources"),
+        encoding="utf-8")
+    assert products_module.part_type(folder) == ("robotparts.datasheet", "IntegratedServo")
 
 
 def test_a_batch_can_target_an_own_part(tmp_path):
@@ -158,7 +170,8 @@ def test_the_source_file_names_the_part_folder_and_every_value_has_its_where(tmp
                                  "raw_from": str(BUNDLES / name / f"source.{arm}"), "product": "acme-km45-10"}
     extension = f".{arm}"
     text = answer["text"]
-    assert "from robot_models.actuators.servo import IntegratedServo" in text and "TODO: check the part type" not in text
+    assert "from robotparts.datasheet import IntegratedServo, Source, Stated" in text
+    assert "datasheet = IntegratedServo(" in text and "TODO: check the part type" not in text
     wheres = _wheres(text)
     assert set(wheres) == {"nominal_voltage", "rated_torque", "peak_torque", "rated_speed", "gear_ratio", "mass",
                            "buses"}
@@ -166,19 +179,17 @@ def test_the_source_file_names_the_part_folder_and_every_value_has_its_where(tmp
     assert all(isinstance(parse(where), kind) for where in wheres.values()), wheres
 
 
-@needs_robot_models
+@needs_robotparts_datasheet
 @pytest.mark.parametrize("name", ["12-full-datasheet-pdf", "12-full-datasheet-png", "12-full-datasheet-html",
                                   "03-simple-table-html", "01-prose-spec-pdf"])
-def test_the_source_file_loads_with_robot_models_beside_its_raw_file(tmp_path, name):
+def test_the_source_file_loads_with_robotparts_beside_its_raw_file(tmp_path, name):
     repo = _repo(tmp_path)
     home, source_id = _home(tmp_path, name, ["acme-km45-10"])
     answer = server_module.App(home, f"robotparts:{repo}").as_spec(source_id)
     py, raw = pathlib.Path(answer["save_as"]["py"]), pathlib.Path(answer["save_as"]["raw"])
     py.write_text(answer["text"], encoding="utf-8")
     shutil.copyfile(answer["save_as"]["raw_from"], raw)
-    if str(ROBOT_MODELS) not in sys.path:
-        sys.path.append(str(ROBOT_MODELS))
-    from robot_models.datasheet import load_source
+    from robotparts.datasheet import load_source
     source = load_source(py)
     assert source.file_sha256() == source.sha256                     # the header pins the raw file beside it
     stated = {**source.values, **source.extra}
@@ -195,8 +206,8 @@ def test_a_part_with_no_type_of_its_own_gets_the_best_covering_actuator_type_and
     answer = server_module.App(home).as_spec(source_id)
     text = answer["text"]
     if spec_module.typed_fields_of(spec_module.ACTUATOR_TYPES[0]) is None:
-        pytest.skip("robot_models is not importable here")
-    assert "from robot_models.actuators.servo import IntegratedServo" in text
+        pytest.skip("robotparts.datasheet is not importable here")
+    assert "from robotparts.datasheet import IntegratedServo, Source, Stated" in text
     assert "# TODO: check the part type: IntegratedServo is a guess" in text
     assert answer["save_as"]["py"].startswith("<part folder>/sources/")
 
@@ -205,13 +216,14 @@ def test_a_value_the_type_has_no_field_for_goes_in_extra_and_a_generic_type_take
     rows = [{"id": "a", "key": "peak_torque", "value": 4.8, "unit": "N·m", "raw": "4.8 N·m", "cite": {"label": "Peak"}},
             {"id": "b", "key": "spec.Noise", "value": 60, "unit": "dB", "raw": "60 dB", "cite": {}}]
     typed = spec_module.as_stated(rows, source_url="https://acme.example/km.pdf", sha256="ab" * 32,
-                                  manufacturer="Acme", part_type=("robot_models.actuators.servo", "IntegratedServo"),
+                                  manufacturer="Acme", part_type=("robotparts.datasheet", "IntegratedServo"),
                                   typed_fields={"peak_torque"}, extension=".pdf")
     assert 'peak_torque=Stated(4.8, "N·m", "Peak")' in typed and '"Noise": Stated(60, "dB")' in typed
     generic = spec_module.as_stated(rows, source_url="https://acme.example/km.pdf", sha256="ab" * 32,
                                     manufacturer="Acme", extension=".pdf")
-    assert "values = Datasheet(" in generic and '"peak_torque": Stated(4.8' in generic
-    assert "from robot_models.datasheet import Datasheet, Source, Stated" in generic
+    assert "datasheet = Datasheet(" in generic and '"peak_torque": Stated(4.8' in generic
+    assert "from robotparts.datasheet import Datasheet, Source, Stated" in generic
+    assert "datasheet = IntegratedServo(" in typed and "values =" not in typed + generic
     compile(typed, "<typed>", "exec") and compile(generic, "<generic>", "exec")
 
 

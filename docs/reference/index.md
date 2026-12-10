@@ -25,9 +25,11 @@ The Sources app's HTTP API and state on disk: the [contract](../explanation/cont
 
 **Copy as Spec**
 
-- `extract as-spec <source id> [--home DIR] [--product ID]` → a robot_models source file on stdout; every `where` is a
+- `extract as-spec <source id> [--home DIR] [--product ID]` → a robotparts.datasheet source file on stdout; every `where` is a
   source_capture selector (`parse()`s). Unknown id / nothing kept → exit 1 with the reason.
 - `--spec` → `"key": Spec(...)` lines, the `where` in each note.
+- `--write` (with `--product`, a robotparts user/parts part) → writes `sources/<name>.py` and copies its raw file there
+  instead of printing; an existing .py → exit 1, "… exists", nothing changed.
 - `extract as-spec-run <run dir> [--url U] [--retrieved-at T] [--makers makers.toml] [--stated]` → the same text for
   one finished `extract --out DIR` run, with no Sources-app home: each value cited to `U`, `source_kind` judged by the
   given makers.toml (`cli.as_spec_run(...)` from Python). For a pipeline that captured the source itself.
@@ -43,7 +45,7 @@ state only in `--home`.
 extract SOURCE --fields FIELDS.json --option 1|2 [--model claude|codex] [--llm-model M] [--part-model P]
         [--bundle DIR] --out DIR
 extract serve [--port 0] [--home DIR] [--products robotparts:<repo> | file:<dir>/products.json]
-extract as-spec SOURCE_ID [--home DIR] [--product ID] [--products …] [--spec]
+extract as-spec SOURCE_ID [--home DIR] [--product ID] [--products …] [--spec] [--write]
 ```
 
 See [Extract a datasheet](../how-to/extract-a-datasheet.md), [Run the Sources app](../how-to/run-the-sources-app.md)

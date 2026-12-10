@@ -128,7 +128,7 @@ export function reviewTab(host, { sourceId, batch, onChanged }) {
         <select class="in" data-testid="source-category">${categoryOptions(categoryList, source.category || batch?.category)}</select></label>`}
       <button type="button" class="btn ghost" data-testid="copy-prompt" title="A prompt any AI agent can run to extract this source">Copy prompt</button>
       ${linkOnly ? "" : `<button type="button" class="btn ghost" data-testid="run-extraction" ${source.bundle ? "" : "disabled title=\"not converted yet\""}>Run extraction</button>`}
-      <button type="button" class="btn ghost" data-testid="copy-spec" ${kept ? "title=\"The kept rows as a robot_models source file for your part's sources/ folder: every value with where the source prints it\"" : "disabled title=\"no rows are kept\""}>Copy as Spec</button>
+      <button type="button" class="btn ghost" data-testid="copy-spec" ${kept ? "title=\"The kept rows as a robotparts datasheet source file for your part's sources/ folder: every value with where the source prints it\"" : "disabled title=\"no rows are kept\""}>Copy as Spec</button>
       <button type="button" class="btn ghost" data-testid="copy-spec-lines" ${kept ? "title=\"The kept rows as Spec(...) lines for a catalogue part file's specs={...}\"" : "disabled title=\"no rows are kept\""}>Spec lines</button>
       <button type="button" class="btn pri" data-testid="publish" ${assigned ? "" : "disabled title=\"assign a product first\""}>Publish</button>`;
     for (const button of $$("[data-view]", head)) {

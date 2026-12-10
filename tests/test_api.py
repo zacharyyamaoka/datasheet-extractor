@@ -278,7 +278,7 @@ def stated_wheres(text: str) -> dict[str, str]:
 
 @pytest.mark.parametrize("case, selector", [(RECORDED_PDF, PageBox), (BUNDLES / "12-full-datasheet-html", TextQuote)])
 def test_as_spec_prints_a_source_file_whose_every_where_parses_with_source_capture(tmp_path, case, selector):
-    """`extract as-spec <id>` prints a robot_models source file; every value's `where` is a source_capture selector."""
+    """`extract as-spec <id>` prints a robotparts.datasheet source file; every value's `where` is a source_capture selector."""
     home, source_id = sources_home(tmp_path, case, case / "values.json")
     finished = run_extract(["as-spec", source_id, "--home", str(home)], dict(os.environ))
     assert finished.returncode == 0, finished.stderr

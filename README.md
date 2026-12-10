@@ -17,7 +17,7 @@ knows nothing about robot parts: the consumer supplies the fields (`fields/actua
   Option 2 (one shot on the raw source), with the logged-in `claude` or `codex` CLI. No API keys.
 - **The Sources app** (`extract serve`) — add files and URLs, watch the queue, review each value beside its
   highlighted source, publish one datasheet per product.
-- **Copy as Spec** (`extract as-spec`) — the kept rows as a paste-ready robot_models source file, every value with
+- **Copy as Spec** (`extract as-spec`) — the kept rows as a paste-ready robotparts.datasheet source file, every value with
   its `where`.
 
 📖 **[Docs](https://zacharyyamaoka.github.io/datasheet-extractor/)** · [Gallery](https://zacharyyamaoka.github.io/datasheet-extractor/gallery/) · [Contract](https://zacharyyamaoka.github.io/datasheet-extractor/explanation/contract/) · [Decisions](https://zacharyyamaoka.github.io/datasheet-extractor/peps/)
