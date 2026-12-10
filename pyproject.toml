@@ -1,7 +1,7 @@
 [project]
 name = "datasheet-extractor"
 version = "0.2.0"
-description = "Datasheet Extractor v0: a field list in, checked values out (Markdownify CONTRACT §7)."
+description = "A field list in, checked values out — each pointing at the words in the source that print it."
 readme = "README.md"
 authors = [
     { name = "Zach Yamaoka", email = "zach.yamaoka@gmail.com" }
@@ -22,6 +22,17 @@ build-backend = "uv_build"
 [dependency-groups]
 dev = [
     "pytest>=9.2.0",
+]
+# WHY pinned majors (package standard, 2026-12-10): every package's site must look the same; bump them in
+# package_template, then `uvx copier update`. .python-version is 3.13: mkdocs-gallery 0.10.4 (its latest) uses
+# ast.Str, removed in Python 3.14; lift the pin when it ships a fix or the docs move to Zensical.
+docs = [
+    "mkdocs>=1.6,<2",          # 2.0 drops plugins; stay on 1.x until Zensical
+    "mkdocs-material>=9.7,<10",
+    "mkdocstrings[python]>=0.29",
+    "mkdocs-gallery>=0.10",
+    "pillow>=11",              # mkdocs-gallery makes the card thumbnails with it
+    "matplotlib>=3.9",         # the gallery shows page crops through its matplotlib scraper
 ]
 
 [tool.uv.sources]

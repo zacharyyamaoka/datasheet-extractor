@@ -1,0 +1,17 @@
+# The repo's folders
+
+One language, so it follows the package standard's flat shape: `src/`, `tests/`, `examples/` and `pyproject.toml`
+at the root, `docs/` for these pages. Four folders are this package's own and stay where they are:
+
+| Folder | What it holds |
+|---|---|
+| [`eval/`](https://github.com/zacharyyamaoka/datasheet-extractor/tree/main/eval) | the Option 1 vs Option 2 evaluation: `run.py` (runs), `score.py` (scores), `synthetic/` (truth rows), `results/` (scores), `RESULTS.md` (the write-up). Runs themselves live outside git ([Run the evaluation](../how-to/run-the-evaluation.md)) |
+| [`fields/`](https://github.com/zacharyyamaoka/datasheet-extractor/tree/main/fields) | field lists the CLI and the Sources app read: one `<category>.json` each ([Write a field list](../how-to/write-a-field-list.md)) |
+| [`scripts/`](https://github.com/zacharyyamaoka/datasheet-extractor/tree/main/scripts) | `make_fields.py` (generates `fields/` from robotparts' vocabulary) and `bridge_demo.py` ([Run the bridge demo](../how-to/run-the-bridge-demo.md)) |
+| [`skills/`](https://github.com/zacharyyamaoka/datasheet-extractor/tree/main/skills) | the agent skill ([Use the agent skill](../how-to/use-the-agent-skill.md)) |
+| [`tests/fixtures/bundles/`](https://github.com/zacharyyamaoka/datasheet-extractor/tree/main/tests/fixtures/bundles) | Markdownify bundles of synthetic datasheets (PDF, PNG, HTML) with the model reply recorded for each: the tests, the gallery and the README quick start replay them, so none needs a model or the network |
+| `src/datasheet_extractor/sources/` | the Sources app: server, jobs, store, Copy as Spec, and its framework-free web page (`web/`, vendored modules pinned in `VENDOR.json`) |
+| `reports/` | HTML reports about work done, and their builders; never docs/ |
+| `tools/` | the package standard's `package_graph.py` and the docs' decisions hook |
+
+`tests/sources_journey*.py` drive the Sources app in a headless browser; they are scripts, not part of the pytest run.

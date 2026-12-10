@@ -1,100 +1,141 @@
-# Datasheet Extractor
+# datasheet-extractor
 
-A field list in, checked values out: Markdownify's CONTRACT §7 seam (`fields.json` → `values.json`). It knows
-nothing about robot parts; the consumer supplies the fields (`fields/actuator.json` is robotparts' vocabulary).
+<!-- WHY this README is light (Zach, 2026-12-10, package standard): it is the repo's map of content — what it is, how
+to start, where everything else lives. Its links go to the published docs pages, so they work on GitHub and on the
+docs home alike. The depth lives in docs/; the docs home includes the marked sections below verbatim
+(pymdownx.snippets), so they are written once. Headings are the package standard: keep them. -->
 
+<!-- --8<-- [start:overview] -->
+**A field list in, checked values out — each pointing at the words in the source that print it.**
+
+Markdownify's CONTRACT §7 seam (`fields.json` → `values.json`) for datasheets: a PDF, a page image or a saved web
+page. A model proposes values; code, not the model, checks each one against the source and keeps it only if it is
+printed there under the field's label, then narrows its location to the exact words (a source_capture selector). It
+knows nothing about robot parts: the consumer supplies the fields (`fields/actuator.json` is robotparts' vocabulary).
+
+- **`extract`** — one source, one model call: Option 1 (Markdownify bundle, the model cites block and cell ids) or
+  Option 2 (one shot on the raw source), with the logged-in `claude` or `codex` CLI. No API keys.
+- **The Sources app** (`extract serve`) — add files and URLs, watch the queue, review each value beside its
+  highlighted source, publish one datasheet per product.
+- **Copy as Spec** (`extract as-spec`) — the kept rows as a paste-ready robot_models source file, every value with
+  its `where`.
+
+📖 **[Docs](https://zacharyyamaoka.github.io/datasheet-extractor/)** · [Gallery](https://zacharyyamaoka.github.io/datasheet-extractor/gallery/) · [Contract](https://zacharyyamaoka.github.io/datasheet-extractor/explanation/contract/) · [Decisions](https://zacharyyamaoka.github.io/datasheet-extractor/peps/)
+<!-- --8<-- [end:overview] -->
+
+## Install
+
+<!-- --8<-- [start:install] -->
 ```bash
-uv run extract <source> --fields fields/actuator.json --option 1|2 [--model claude|codex] [--part-model P] --out DIR
+pip install "datasheet-extractor @ git+https://github.com/zacharyyamaoka/datasheet-extractor"
 ```
 
-- **Option 1:** the source through Markdownify; the model cites block and cell ids; code checks them and reads the
-  row and column headers from the span index (`src/datasheet_extractor/option1.py`).
-- **Option 2:** one model call on the raw source only, checked like robotparts' `check.py` (`option2.py`).
+From a checkout: `uv sync`. Running an extraction also needs poppler (`pdftotext`, `pdftoppm`), a logged-in
+`claude` or `codex` CLI, and, for Option 1, a [Markdownify](https://github.com/zacharyyamaoka/markdownify) checkout
+at `/home/bam/markdownify`. Checking a recorded reply (below) needs none of them.
+<!-- --8<-- [end:install] -->
 
-**Where each value is printed:** Option 1 (and open mode) narrow a kept value from its cited cell or paragraph to the
-words that print its `raw`, from the bundle's word index (`src/datasheet_extractor/locate.py`, no model call), and
-values.json keeps both: `grounding` (the cell) and `raw_grounding` (the words: a `{page, box}` per line, or a web page's
-byte range + a text quote checked to match one place on the saved page). Printed twice in its cell, or not found, a
-value keeps `raw_grounding: null` and is marked by its cell, which its note says. On an image or a scanned PDF the
-word boxes are OCR's character-count estimates, so the box is read off the page's ink instead (`ink.py`); a line whose
-words the ink cannot tell apart is marked as the line, and its note says so.
+## Quick start
 
-**Copy as Spec:** the Sources app's review tab copies the kept rows paste-ready (`uv run extract as-spec <source id>
-[--home DIR] [--product ID] [--spec]` prints the same text):
+<!-- --8<-- [start:quickstart] -->
+Check a model's recorded reply against its datasheet (a committed fixture, so no model call and no network), then
+print where each kept value is printed:
 
-- **Copy as Spec** (default): a whole robot_models source file for robotparts `user/parts/<id>/sources/<name>.py`: a
-  `Source(...)` header pinning the raw file by sha256, then `values = <Type>(key=Stated(value, unit, "label as
-  printed", where="page=1&xywh=percent:…" | "text=prefix-,exact,-suffix"), ...)`. The type is the one the part's own
-  file resolves with (`<Type>.from_sources`), else the actuator type covering most fields (marked `# TODO`). The
-  answer names the file to save and the bundle file to copy beside it as the raw file.
-- **Spec lines** (`--spec`): `"key": Spec(...)` lines for a catalogue `parts/<id>` file's `specs={...}`. robotparts'
-  `Spec` has no `where` field yet, so the selector rides in the note (`where page=1&xywh=…`) until it does.
+```python
+import json
+from pathlib import Path
 
-Every `where` is written with source_capture's own selectors (source-highlighter PEP 0001 §9; formerly source_msgs), so it parses wherever robotparts
-checks one. `source_kind` comes from robotparts' `makers.toml` (read at each call): a host on a maker's domain is
-`manufacturer`, a known shop (aifitlab, alibaba, aliexpress, omc-stepperonline) a `retailer`, anything else keeps a
-`# TODO`. With `--products robotparts:/home/bam/robotparts` the product list holds Zach's own parts (`user/parts`, read
-only, listed first) as well as the catalogue, so a batch can target them.
+from datasheet_extractor import fields, locate, option1
 
-Proof on recorded bundles (no model call): `uv run python scripts/bridge_demo.py --out DIR` prints the source files
-and draws every `where` box on its page render.
+case = Path("tests/fixtures/bundles/12-full-datasheet-pdf")    # a Markdownify bundle of a PDF + a recorded reply
+bundle = option1.Bundle.load(case)
+reply = json.loads((case / "reply.json").read_text())          # the model's rows: {key, value, unit, raw, id}
+verdicts, part = option1.judge(reply, fields.load(Path("fields/actuator.json")), bundle, "KM45-10")
+for verdict in verdicts[:4]:
+    print(verdict.key, verdict.value, verdict.unit, "kept" if verdict.kept else verdict.reasons,
+          locate.where(verdict.to_dict(), bundle).selector)
+```
 
-Evaluation: `eval/` (`eval/RESULTS.md`). Agent skill: `skills/datasheet-extractor/SKILL.md`.
+On a new source: `uv run extract datasheet.pdf --fields fields/actuator.json --option 1 --part-model KM45-10 --out out/`.
+<!-- --8<-- [end:quickstart] -->
 
-## API
+## Scope
 
-The Sources app's HTTP API and state on disk: `CONTRACT.md`. Value and review formats: Markdownify CONTRACT §7.
+<!-- --8<-- [start:scope] -->
+**In scope:**
 
-**Extract** (a field list in → `values.json` + `run.json` out)
-- `extract <source> --fields F --option 1 [--bundle B] --out DIR` — Markdownify bundle (or a reused one of this very
-  source) + one model call citing block/cell ids → every proposed value `kept` or `dropped` with reasons; a kept value
-  carries `grounding` (its cell) and `raw_grounding` (the words printing it).
-- `extract <source> --fields F --option 2 --out DIR` — one call on the raw source → values whose quotes the page prints.
-- `--model claude|codex` — the logged-in CLI, headless, no tools (Codex read-only); prompt, argv, raw events kept in
-  `DIR/llm/`. `--part-model P` picks one model's column/row. A failed call exits 1 with `run.json.llm_error`.
-- `cli.extract(source, fields_path, option, backend, part_model, out, bundle=…)` → the run record (same as `run.json`).
-- `cli.rejudge(out)` → re-checks a finished run's stored reply; no model call.
+- Reading the values a datasheet states for a given field list, each checked against the source by code and kept
+  or dropped with its reasons — never silently left out.
+- Locating each kept value: the cited cell or block, then the words that print it (`raw_grounding`), written as a
+  [source_capture](https://github.com/zacharyyamaoka/source_capture) selector.
+- The Sources app: queue, review beside the source, publish per product; Copy as Spec for robotparts.
+- The evaluation of Option 1 against Option 2 (`eval/`).
 
-**Fields** — `fields.load(fields.json)` → `Field`s; labels are the consumer's plain words (case/hyphen-insensitive);
-`fields.by_key`, `fields.label_found`.
+**Out of scope, and where to look instead:**
 
-**Copy as Spec**
-- `extract as-spec <source id> [--home DIR] [--product ID]` → a robot_models source file on stdout; every `where` is a
-  source_capture selector (`parse()`s). Unknown id / nothing kept → exit 1 with the reason.
-- `--spec` → `"key": Spec(...)` lines, the `where` in each note.
+- **Converting a source to markdown, capturing a URL.** [Markdownify](https://github.com/zacharyyamaoka/markdownify)
+  (`markdownify`, `markdownify capture`); this package calls it.
+- **Drawing a value on its source.** [source-highlighter](https://github.com/zacharyyamaoka/source-highlighter),
+  vendored into the Sources app.
+- **The `Source` type and the selectors.** [source_capture](https://github.com/zacharyyamaoka/source_capture).
+- **What a part is, and its file.** [robotparts](https://robotparts.dev) owns the part files; the app hands over
+  text to paste, never writes one.
+<!-- --8<-- [end:scope] -->
 
-**Sources app** — `extract serve [--port 0] [--home DIR] [--products …]` → HTTP API on 127.0.0.1, prints the URL,
-state only in `--home`.
+## Docs
 
-**Package** — `datasheet_extractor.TOOL`, `VERSION` (stamped into `values.json`'s `extractor`).
-
-## Release gate
-
-`tests/test_api.py` proves the API above with no model call and no network: the CLI is swapped for a stand-in binary
-via `DATASHEET_EXTRACTOR_CLAUDE` / `_CODEX` that replays a reply recorded from a real run (`tests/fixtures/bundles/`).
-
-| promise | test (`tests/test_api.py::…`) |
+<!-- --8<-- [start:docs-map] -->
+| | |
 |---|---|
-| Option 1: every proposed value kept or dropped, never left out | `test_option1_writes_every_proposed_value_kept_or_dropped_never_left_out` |
-| Option 1 is deterministic on a recorded reply | `test_option1_matches_the_recorded_verdicts_on_the_recorded_reply` |
-| a kept value cites its cell and its words | `test_option1_kept_values_cite_their_cell_and_the_words_that_print_them` |
-| `--bundle` must be of this source | `test_option1_refuses_a_bundle_made_from_another_source` |
-| headless, no tools, call kept | `test_the_model_runs_headless_with_no_tools_and_the_call_is_kept` |
-| Option 2 checks quotes against the raw page | `test_option2_checks_the_models_quotes_against_the_raw_source` |
-| `--model codex` read-only | `test_model_codex_drives_the_codex_cli_read_only` |
-| a failed call exits 1 | `test_a_failed_model_call_exits_1_and_says_why` |
-| `cli.extract` from Python | `test_extract_from_python_returns_the_run_record` |
-| `cli.rejudge` asks no model | `test_rejudge_rechecks_the_stored_reply_without_a_model_call` |
-| fields are any consumer's words | `test_fields_are_the_consumers_words_not_robot_parts` |
-| `as-spec` wheres parse with source_capture (PDF, HTML) | `test_as_spec_prints_a_source_file_whose_every_where_parses_with_source_capture` |
-| extract → as-spec end to end | `test_as_spec_on_a_fresh_extract_run_end_to_end` |
-| `as-spec --spec` lines | `test_as_spec_spec_flag_prints_spec_lines_with_where_in_the_note` |
-| `as-spec` unknown id exits 1 | `test_as_spec_on_an_unknown_source_exits_1_and_lists_the_known_ones` |
-| `serve` on localhost, state in `--home` | `test_serve_listens_on_localhost_prints_its_url_and_keeps_state_in_home` |
-| `TOOL` / `VERSION` match the release | `test_the_package_names_itself_and_its_version_matches_the_release` |
+| [Tutorial](https://zacharyyamaoka.github.io/datasheet-extractor/tutorial/) | learn it by doing, simple → complex (the gallery, in order) |
+| [How-to](https://zacharyyamaoka.github.io/datasheet-extractor/how-to/) | recipes for one goal each: extract a datasheet, run the Sources app, copy as spec, write a field list, run the bridge demo, run the evaluation, use the agent skill |
+| [Reference](https://zacharyyamaoka.github.io/datasheet-extractor/reference/) | the API, generated from the code, and the CLI |
+| [Explanation](https://zacharyyamaoka.github.io/datasheet-extractor/explanation/) | why: the [contract](https://zacharyyamaoka.github.io/datasheet-extractor/explanation/contract/), Option 1 vs Option 2, where a value is printed, the release gate, the repo's folders, the [decisions](https://zacharyyamaoka.github.io/datasheet-extractor/peps/) |
+<!-- --8<-- [end:docs-map] -->
 
-Full suite: 159 passed (141 before the gate + 18 in `test_api.py`). Rerun:
+## Decisions
 
-```bash
-uv run --directory /home/bam/datasheet-extractor pytest -q
-```
+One record per real decision, in [`docs/peps/`](docs/peps/) (newest first; all of them on the
+[docs site](https://zacharyyamaoka.github.io/datasheet-extractor/peps/)).
+
+<!-- package-graph:decisions — generated from docs/peps frontmatter by tools/package_graph.py -->
+- [0001 · datasheet-extractor follows the package standard (package_template)](docs/peps/0001-adopt-the-package-standard.md) — accepted, 2026-12-10
+<!-- /package-graph:decisions -->
+
+## Built on
+
+<!-- --8<-- [start:built-on] -->
+<!-- package-graph:built-on — generated from package.toml by tools/package_graph.py; edit package.toml -->
+| Part | Kind | Used for |
+|---|---|---|
+| [source_capture](https://github.com/zacharyyamaoka/source_capture) | ours | the compact selectors every `where` is written with (v0.3, core only; formerly source_msgs) |
+| [markdownify](https://github.com/zacharyyamaoka/markdownify) | ours | Option 1's bundle (markdown + block/cell index + word boxes) and `markdownify capture` for URLs; run as a CLI |
+| [source-highlighter](https://github.com/zacharyyamaoka/source-highlighter) | ours | the Sources app's source pane: a value spotlit on its source (ES module, vendored) |
+| [pdfplumber](https://github.com/jsvine/pdfplumber) | stock | a PDF's words and their boxes (MIT) |
+| [pypdfium2 (PDFium)](https://github.com/pypdfium2-team/pypdfium2) | stock | rendering a PDF page to read an OCR'd page's ink (Apache-2.0 / BSD-3-Clause) |
+| [Pillow](https://python-pillow.org/) | stock | page images: the ink a value's box is read off (MIT-CMU) |
+| [poppler-utils (pdftotext, pdftoppm)](https://poppler.freedesktop.org/) | stock | Option 2's page text and page images, robotparts' reader (GPL, run as a CLI) |
+| [Claude Code / Codex CLI](https://docs.claude.com/en/docs/claude-code/overview) | stock | the one model call per source, through the logged-in CLI (no API keys) |
+| [PDF.js (pdfjs-dist 6.4.299, vendored)](https://mozilla.github.io/pdf.js/) | stock | PDF rendering in the Sources app (Apache-2.0) |
+| [pytest (dev only)](https://docs.pytest.org/) | stock | the tests (MIT) |
+| [MkDocs Material + mkdocs-gallery + mkdocstrings (docs only)](https://squidfunk.github.io/mkdocs-material/) | stock | this docs site and its gallery |
+<!-- /package-graph:built-on -->
+<!-- --8<-- [end:built-on] -->
+
+## Used by
+
+<!-- --8<-- [start:used-by] -->
+<!-- package-graph:used-by — generated from the other packages' built_on by tools/package_graph.py; never hand-edit -->
+_No package under the scanned roots lists this one in its `built_on` yet._
+<!-- /package-graph:used-by -->
+
+Not yet on the package standard (no `package.toml`), so listed by hand until they are:
+
+| Project | Uses it for |
+|---|---|
+| [robotparts.dev](https://robotparts.dev) | filling a part's specs from its maker's datasheet (Copy as Spec into `user/parts/<id>/sources/`); its products feed the Sources app |
+<!-- --8<-- [end:used-by] -->
+
+## License
+
+MIT

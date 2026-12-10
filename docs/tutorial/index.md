@@ -1,0 +1,14 @@
+# Tutorial
+
+Learn it by doing, from the simplest use to the most complex. Each step is one example in the
+[gallery](../gallery/index.md), in order. The examples are `examples/plot_NN_*.py` and run on every docs build against
+the committed fixtures (Markdownify bundles of synthetic datasheets and the model reply recorded for each), so what you
+see is what the code printed and drew — with no model call and no network.
+
+1. **[A field list](../gallery/plot_01_fields.md)** — what to read is the caller's: keys, labels, units.
+2. **[Check a model's reply](../gallery/plot_02_check_a_reply.md)** — code checks every cited row; kept, or dropped with its reasons.
+3. **[Where each value is printed](../gallery/plot_03_where_on_the_page.md)** — from the cited cell to the words, as a source_capture selector, drawn on the page.
+4. **[A web page](../gallery/plot_04_a_web_page.md)** — the same on saved HTML: a text quote checked to match one place.
+5. **[Copy as Spec](../gallery/plot_05_copy_as_spec.md)** — the kept rows as a paste-ready robot_models source file.
+
+Then run it on a real datasheet: [Extract a datasheet](../how-to/extract-a-datasheet.md).

@@ -1,0 +1,95 @@
+# Reference
+
+Generated from the code's docstrings. The selectors a `where` is written with are
+[source_capture](https://github.com/zacharyyamaoka/source_capture)'s; their reference lives there.
+
+## API
+
+The promises below are each proved by one test in `tests/test_api.py` (the [release gate](../explanation/release-gate.md)).
+
+The Sources app's HTTP API and state on disk: the [contract](../explanation/contract.md). Value and review formats: Markdownify CONTRACT §7.
+
+**Extract** (a field list in → `values.json` + `run.json` out)
+
+- `extract <source> --fields F --option 1 [--bundle B] --out DIR` — Markdownify bundle (or a reused one of this very
+  source) + one model call citing block/cell ids → every proposed value `kept` or `dropped` with reasons; a kept value
+  carries `grounding` (its cell) and `raw_grounding` (the words printing it).
+- `extract <source> --fields F --option 2 --out DIR` — one call on the raw source → values whose quotes the page prints.
+- `--model claude|codex` — the logged-in CLI, headless, no tools (Codex read-only); prompt, argv, raw events kept in
+  `DIR/llm/`. `--part-model P` picks one model's column/row. A failed call exits 1 with `run.json.llm_error`.
+- `cli.extract(source, fields_path, option, backend, part_model, out, bundle=…)` → the run record (same as `run.json`).
+- `cli.rejudge(out)` → re-checks a finished run's stored reply; no model call.
+
+**Fields** — `fields.load(fields.json)` → `Field`s; labels are the consumer's plain words (case/hyphen-insensitive);
+`fields.by_key`, `fields.label_found`.
+
+**Copy as Spec**
+
+- `extract as-spec <source id> [--home DIR] [--product ID]` → a robot_models source file on stdout; every `where` is a
+  source_capture selector (`parse()`s). Unknown id / nothing kept → exit 1 with the reason.
+- `--spec` → `"key": Spec(...)` lines, the `where` in each note.
+
+**Sources app** — `extract serve [--port 0] [--home DIR] [--products …]` → HTTP API on 127.0.0.1, prints the URL,
+state only in `--home`.
+
+**Package** — `datasheet_extractor.TOOL`, `VERSION` (stamped into `values.json`'s `extractor`).
+
+## CLI
+
+```text
+extract SOURCE --fields FIELDS.json --option 1|2 [--model claude|codex] [--llm-model M] [--part-model P]
+        [--bundle DIR] --out DIR
+extract serve [--port 0] [--home DIR] [--products robotparts:<repo> | file:<dir>/products.json]
+extract as-spec SOURCE_ID [--home DIR] [--product ID] [--products …] [--spec]
+```
+
+See [Extract a datasheet](../how-to/extract-a-datasheet.md), [Run the Sources app](../how-to/run-the-sources-app.md)
+and [Copy as Spec](../how-to/copy-as-spec.md).
+
+## `cli` — one source, one option, one model call
+
+::: datasheet_extractor.cli.extract
+
+::: datasheet_extractor.cli.rejudge
+
+## `fields` — the field list
+
+::: datasheet_extractor.fields
+    options:
+      members: [Field, load, by_key, label_found, unit_found]
+
+## `option1` — cite ids, code checks them
+
+::: datasheet_extractor.option1
+    options:
+      members: [Bundle, judge, check_value, build_prompt]
+
+## `option2` — one shot on the raw source
+
+::: datasheet_extractor.option2
+    options:
+      members: [Source, judge, check_value, build_prompt]
+
+## `values` — verdicts and values.json
+
+::: datasheet_extractor.values
+    options:
+      members: [Verdict, document, source_record]
+
+## `locate` — where a value is printed
+
+::: datasheet_extractor.locate
+    options:
+      members: [Where, where, selector, cell_selector, raw_grounding, attach]
+
+## `ink` — an OCR'd page's ink
+
+::: datasheet_extractor.ink
+    options:
+      members: [extent, split, load_page, has_text_layer]
+
+## `sources.spec` — Copy as Spec
+
+::: datasheet_extractor.sources.spec
+    options:
+      members: [as_stated, as_spec, source_kind, load_makers]
