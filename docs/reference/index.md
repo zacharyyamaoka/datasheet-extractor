@@ -97,4 +97,4 @@ and [Copy as Spec](../how-to/copy-as-spec.md).
 
 ::: datasheet_extractor.sources.spec
     options:
-      members: [as_stated, as_spec, source_kind, load_makers]
+      members: [as_stated, keyword_of, as_spec, source_kind, load_makers]

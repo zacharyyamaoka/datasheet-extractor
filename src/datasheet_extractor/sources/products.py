@@ -46,29 +46,6 @@ def part_py(path: pathlib.Path) -> dict | None:
     return None
 
 
-def part_type(folder: pathlib.Path) -> tuple[str, str] | None:
-    """(module, class) of the robotparts.datasheet type an own part's file resolves its sources with:
-    `IntegratedServo.from_sources(...)` imported `from robotparts.datasheet import IntegratedServo` gives
-    ("robotparts.datasheet", "IntegratedServo"). A part file still in the old form (imported from robot_models, before
-    robotparts PEP 0012) reads as the same-named robotparts.datasheet type, where that type now lives. None when the
-    file has no `<Type>.from_sources` (a part still on `specs={...}`). Read with `ast`, never imported, as `part_py`."""
-    folder = pathlib.Path(folder)
-    try:
-        tree = ast.parse((folder / f"{folder.name}.py").read_text(encoding="utf-8"))
-    except (OSError, SyntaxError, ValueError):
-        return None
-    name = next((node.func.value.id for node in ast.walk(tree) if isinstance(node, ast.Call)
-                 and isinstance(node.func, ast.Attribute) and node.func.attr == "from_sources"
-                 and isinstance(node.func.value, ast.Name)), None)
-    if name is None:
-        return None
-    module = next((node.module for node in ast.walk(tree) if isinstance(node, ast.ImportFrom) and node.module
-                   and any((alias.asname or alias.name) == name for alias in node.names)), None)
-    if module and (module == "robot_models" or module.startswith("robot_models.")):
-        module = "robotparts.datasheet"
-    return (module, name) if module else None
-
-
 class RobotParts:
     # WHY "user/parts" in the provider's name: the picker shows it beside each product, and it is the folder the
     # pasted source file goes in, a path rather than a coined word

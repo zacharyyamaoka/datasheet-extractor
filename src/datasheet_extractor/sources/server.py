@@ -40,7 +40,7 @@ from urllib.parse import parse_qs, unquote, urlsplit
 from . import effective as effective_module
 from . import extraction, jobs, prompt as prompt_module, spec as spec_module
 from .. import locate, option1
-from .products import Catalog, part_type
+from .products import Catalog
 from .store import Store, default_home, now, parse_keep, read_json
 
 WEB = pathlib.Path(__file__).with_name("web")
@@ -326,11 +326,6 @@ class App:
         targets = [product] if product else sorted({p for row in rows for p in row.get("products") or []})
         entry = self.catalog.get(targets[0]) if len(targets) == 1 else None
         folder = (entry or {}).get("folder")
-        found_type = part_type(pathlib.Path(folder)) if folder else None
-        guessed = False
-        if found_type is None and (source.get("category") or "actuator") == "actuator":
-            found_type = spec_module.guess_type([row["key"] for row in rows])
-            guessed = found_type is not None
         raw_file = locate.source_file(loaded) if loaded is not None else None
         extension = raw_file.suffix if raw_file is not None else ""
         name = spec_module.file_name(url, manufacturer, media)
@@ -338,8 +333,7 @@ class App:
             rows, source_url=url, sha256=made.get("sha256") or source.get("sha256"),
             retrieved_at=made.get("retrieved_at"), manufacturer=manufacturer,
             model=(part.get("model") or {}).get("value") or ((entry or {}).get("model")), media_type=media,
-            name=name, extension=extension, part_type=found_type, type_guessed=guessed,
-            typed_fields=spec_module.typed_fields_of(found_type), wheres=wheres, extractor=values.get("extractor"))
+            name=name, extension=extension, wheres=wheres, extractor=values.get("extractor"))
         where = pathlib.Path(folder) / "sources" if folder else None
         save_as = {"py": str(where / f"{name}.py") if where else f"<part folder>/sources/{name}.py",
                    "raw": str(where / f"{name}{extension}") if where else f"<part folder>/sources/{name}{extension}",
