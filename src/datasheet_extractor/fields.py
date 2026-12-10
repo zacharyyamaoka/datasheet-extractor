@@ -47,6 +47,25 @@ UNIT_FORMS: dict[str, str] = {
     "rpm/V": r"(?i)rpm\s*/\s*v(?![a-z])|(?<![a-z])kv(?![a-z])",
     "Ω": r"(?<![mkMμµ])Ω|(?i:(?<![a-z])ohms?(?![a-z]))|欧",
     "mΩ": r"mΩ|(?i:(?<![a-z])m\s*ohms?(?![a-z])|milliohms?)|毫欧",
+    # Added 2026-12-10 for consumers beyond actuators (robot_part_maker: drivers, grippers, arms, cameras, adapters).
+    # Each is anchored to a number or a bracketed unit cell, so a capital 'A' or 'N' in prose is never a unit.
+    "A": r"(?<=\d)\s?A(?![A-Za-z])|\(\s*A\s*\)|安",
+    "mA": r"(?<=\d)\s?mA(?![A-Za-z])|\(\s*mA\s*\)|毫安",
+    "Hz": r"(?<![kKMG])Hz(?![A-Za-z])|赫兹",
+    "kHz": r"(?i)(?<![a-z])khz(?![a-z])",
+    "MHz": r"MHz(?![A-Za-z])",
+    "N": r"(?<=\d)\s?N(?!\s*[·.*•⋅∙\-]?\s*[mM](?![A-Za-z])|[A-Za-z])|\(\s*N\s*\)|牛",
+    "kN": r"(?<=\d)\s?kN(?![A-Za-z])|\(\s*kN\s*\)",
+    "ms": r"(?<=\d)\s?ms(?![A-Za-z])|\(\s*ms\s*\)",
+    "mm/s": r"(?i)mm\s*/\s*s(?![a-z])",
+    "m/s": r"(?i)(?<![a-z])m\s*/\s*s(?![a-z])",
+    "%": r"%",
+    "Mbit/s": r"(?i)(?<![a-z])(?:mbit/s|mbps|mb/s)(?![a-z])",
+    "kbit/s": r"(?i)(?<![a-z])(?:kbit/s|kbps|kb/s)(?![a-z])",
+    "fps": r"(?i)(?<![a-z])fps(?![a-z])",
+    "µm": r"µm|μm|(?i:(?<![a-z])um(?![a-z]))",
+    "°C": r"°\s*C|℃",
+    "mH": r"(?i)(?<![a-z])mh(?![a-z])",
 }
 DIAMETER_MARKS = "ΦφФф⌀Øø"
 
