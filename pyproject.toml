@@ -33,6 +33,7 @@ docs = [
     "mkdocs-gallery>=0.10",
     "pillow>=11",              # mkdocs-gallery makes the card thumbnails with it
     "matplotlib>=3.9",         # the gallery shows page crops through its matplotlib scraper
+    "mkdocs-panzoom-plugin>=0.5",
 ]
 
 [tool.uv.sources]
