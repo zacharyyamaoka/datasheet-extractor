@@ -20,27 +20,33 @@ from pathlib import Path
 from source_capture import Source
 
 from datasheet_extractor import extract_datasheet
+from datasheet_extractor.fields import ACTUATOR
 
-result = extract_datasheet(Source.from_file("jmc_drawing.pdf"), "fields/actuator.json", part_model="60ASM400")
+result = extract_datasheet(Source.from_file("jmc_drawing.pdf"), ACTUATOR, part_model="60ASM400")
 print(result.text)                      # the whole sources/<name>.py
 print(result.name, len(result.rows), "kept,", len(result.dropped), "dropped")
+result.highlight().show()               # every kept value boxed on the page (the `show` extra: source-highlighter)
 result.write(Path("~/robotparts/user/parts/<part>/sources").expanduser())   # <name>.py + <name>.pdf, never over one
 ```
 
 - **`fields`** — optional. Left out (`None`), every value the sheet prints, each under its printed label as a
-  snake_case key and kept only when that label is printed beside it. A fields.json path or fields already loaded: those
-  keys, each checked against its labels and synonyms ([Write a field list](write-a-field-list.md));
+  snake_case key and kept only when that label is printed beside it. A field list (`ACTUATOR`, your own `Field`s, or a
+  fields.json path): those keys, each checked against its labels and synonyms ([Write a field list](write-a-field-list.md));
   `keep_unlisted=True` keeps the rest too, marked `unlisted` in values.json.
 - **`match`** — how tightly a value's label must sit: `"label"` (default: right beside it, by the binding rule),
   `"loose"` (a label anywhere in its block or the next, any case, inside a word too), `"value_only"` (the value just
-  has to be printed where the model says; its `Spec` note says so). Gallery: [07 · No field list, or
-  one](../gallery/plot_07_no_field_list.md); decision: [PEP 0003](../peps/0003-optional-fields-and-match.md).
+  has to be printed where the model says; its `Spec` note says so). Gallery: [05 · No field list, or
+  one](../gallery/plot_05_no_field_list.md); decision: [PEP 0003](../peps/0003-optional-fields-and-match.md).
 - **`part_model`** — the model to read in a table with one column (or row) per model.
 - **`option`** — left out, it is picked: a Markdownify `bundle` given → 1; a web page → 2; a PDF or an image with
   Markdownify on this machine → 1; a PDF without it → 2; an image without it is refused (Option 2 drops every image
-  value: there is no text layer to check a quote against).
-- **`reply`** — a recorded model reply checked in the model's place: no model, no network (the gallery and the golden
-  gate replay this way). Leave it out to ask the logged-in `claude` CLI (`model="codex"` for Codex).
+  value: there is no text layer to check a quote against). Option 1 runs Markdownify itself.
+- **`cache`** — the bundle and the model's reply are cached in `$XDG_CACHE_HOME/datasheet-extractor`, keyed by the
+  source's bytes, the exact prompt and model, and the package version: the same call twice asks the model once.
+  `cache=False` always asks; `cache=<folder>` keeps it elsewhere.
+- **`bundle` / `reply`** — a Markdownify bundle or a recorded model reply used in place of making or asking for one:
+  no model, no network (the gallery and the golden gate replay this way). Leave `reply` out to ask the logged-in
+  `claude` CLI (`model="codex"` for Codex).
 - **`out`** — keep the run (values.json, run.json, llm/, datasheet.py) in a folder.
 
 `result.dropped` holds every value the model proposed that the checker refused, each with its `reasons`; nothing
@@ -55,7 +61,9 @@ uv run --directory ~/datasheet-extractor extract datasheet ~/Downloads/jmc_drawi
 
 The file goes to stdout, a one-line summary to stderr. Add `--write DIR` to save `DIR/<name>.py` beside a copy of the
 raw file (it refuses, writing nothing, when either is there), `--url URL` when the file was fetched from the web,
-`--out DIR` to keep the run, `--option 1|2` and `--bundle DIR` to pin the option or reuse a Markdownify bundle.
+`--out DIR` to keep the run, `--no-cache` to ask the model again, `--option 1|2` and `--bundle DIR` to pin the
+option or reuse a Markdownify bundle. Leave out `--fields` to read every printed value, or name a Python list:
+`--fields datasheet_extractor.fields:ACTUATOR`; `--keep-unlisted` and `--match` as above.
 
 ## A real output
 

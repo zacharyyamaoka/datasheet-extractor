@@ -11,15 +11,19 @@ The Sources app's HTTP API and state on disk: the [contract](../explanation/cont
 
 **Source in, datasheet .py out** (the one call; [PEP 0002](../peps/0002-source-in-datasheet-out.md))
 
-- `extract_datasheet(source, fields=None, *, part_model=None, option=None, bundle=None, model="claude", out=None,
-  llm_model=None, reply=None, keep_unlisted=False, match="label")` → `ExtractedDatasheet` with `.text` (the whole robotparts source file), `.name` (its stem),
-  `.rows` (kept), `.dropped` (with reasons), `.write(folder)` (`<name>.py` + a copy of the raw bytes, FileExistsError
-  when either is there). Deterministic on a recorded reply. Proved by `tests/acceptance/test_source_in_datasheet_out.py`.
-  `fields=None` reads every value the sheet prints under its own printed names; `keep_unlisted` keeps values outside
-  a field list too (marked `unlisted`); `match` is `"label"` | `"loose"` | `"value_only"`
-  ([PEP 0003](../peps/0003-optional-fields-and-match.md), `tests/test_open_and_match.py`).
-- `extract datasheet <file> [--fields F] [--keep-unlisted] [--match label|loose|value_only] [--part-model M]
-  [--option 1|2] [--bundle DIR] [--write DIR]` → the same text on stdout.
+- `extract_datasheet(source, fields=None, *, part_model=None, keep_unlisted=False, match="label", option=None,
+  model="claude", llm_model=None, cache=True, bundle=None, reply=None, out=None)` → `ExtractedDatasheet` with `.text`
+  (the whole robotparts source file), `.name` (its stem), `.rows` (kept), `.dropped` (with reasons), `.locations`
+  (each kept row's selector), `.highlight(style=None, dropped=False)` (a source-highlighter `Highlighted`; the `show`
+  extra) and `.write(folder)` (`<name>.py` + a copy of the raw bytes, FileExistsError when either is there).
+  `fields`: a `Field` sequence (`fields.ACTUATOR`), a fields.json path, or None: every value the sheet prints under
+  its own printed names; `keep_unlisted` keeps values outside a list too (marked `unlisted`); `match` is `"label"` |
+  `"loose"` | `"value_only"` ([PEP 0003](../peps/0003-optional-fields-and-match.md), `tests/test_open_and_match.py`).
+  Markdownify runs inside when Option 1 needs a bundle; the bundle and the reply are cached (`cache=False` bypasses;
+  [PEP 0004](../peps/0004-fields-are-python-the-call-converts-and-caches.md), `tests/test_concise_api.py`).
+  Deterministic on a recorded reply. Proved by `tests/acceptance/test_source_in_datasheet_out.py`.
+- `extract datasheet <file> [--fields F | module:NAME] [--keep-unlisted] [--match label|loose|value_only]
+  [--part-model M] [--option 1|2] [--bundle DIR] [--no-cache] [--write DIR]` → the same text on stdout.
 - `compare_datasheets(golden_text, regenerated_text)` → `Comparison` with `.agree/.differ/.missing/.extra` (key lists),
   `.agreement` and `.where_off` (informational); a static read, units equal after their spellings are normalised.
 
@@ -34,8 +38,9 @@ The Sources app's HTTP API and state on disk: the [contract](../explanation/cont
 - `cli.extract(source, fields_path, option, backend, part_model, out, bundle=…)` → the run record (same as `run.json`).
 - `cli.rejudge(out)` → re-checks a finished run's stored reply; no model call.
 
-**Fields** — `fields.load(fields.json)` → `Field`s; labels are the consumer's plain words (case/hyphen-insensitive);
-`fields.by_key`, `fields.label_found`.
+**Fields** — a field list is Python: `from datasheet_extractor.fields import ACTUATOR, Field`; labels are plain words in
+any language or spelling (case/hyphen-insensitive). `fields.load(fields.json)` / `fields.to_json(fields)` convert the
+interchange form; `fields.by_key`, `fields.label_found`.
 
 **Copy as Spec**
 
@@ -56,8 +61,9 @@ state only in `--home`.
 ## CLI
 
 ```text
-extract datasheet SOURCE [--fields FIELDS.json [--keep-unlisted]] [--match label|loose|value_only] [--part-model P]
-        [--option 1|2] [--bundle DIR] [--model claude|codex] [--url URL] [--out DIR] [--write DIR]
+extract datasheet SOURCE [--fields FIELDS.json | module:NAME [--keep-unlisted]] [--match label|loose|value_only]
+        [--part-model P] [--option 1|2] [--bundle DIR] [--model claude|codex] [--url URL] [--out DIR] [--no-cache]
+        [--write DIR]
 extract SOURCE --fields FIELDS.json --option 1|2 [--model claude|codex] [--llm-model M] [--part-model P]
         [--bundle DIR] --out DIR
 extract serve [--port 0] [--home DIR] [--products robotparts:<repo> | file:<dir>/products.json]
@@ -75,6 +81,18 @@ and [Copy as Spec](../how-to/copy-as-spec.md).
 
 ::: datasheet_extractor.datasheet.choose_option
 
+## `cache` — the bundle and the reply, reused
+
+::: datasheet_extractor.cache
+    options:
+      members: [folder, key, bundle]
+
+## `show` — pictures drawn by source-highlighter
+
+::: datasheet_extractor.show
+    options:
+      members: [labels, draw]
+
 ## `compare` — a regenerated source file against a golden one
 
 ::: datasheet_extractor.compare.compare_datasheets
@@ -91,7 +109,7 @@ and [Copy as Spec](../how-to/copy-as-spec.md).
 
 ::: datasheet_extractor.fields
     options:
-      members: [Field, load, by_key, label_found, unit_found]
+      members: [Field, ACTUATOR, load, to_json, resolve, by_key, label_found, unit_found, sheet_field]
 
 ## `option1` — cite ids, code checks them
 

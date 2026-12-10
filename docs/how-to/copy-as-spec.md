@@ -45,5 +45,5 @@ datasheet = Datasheet(source,
 a known shop (aifitlab, alibaba, aliexpress, omc-stepperonline) a `retailer`, anything else keeps a `# TODO`.
 
 The app never writes a part file: Zach's part files are the single source of truth for a part, so it hands over text
-to paste. From Python, `datasheet_extractor.sources.spec.as_stated` and `as_spec` are pure functions:
-[gallery example 05](../gallery/plot_05_copy_as_spec.md).
+to paste. From Python, `datasheet_extractor.sources.spec.as_stated` and `as_spec` are pure functions;
+`extract_datasheet` returns the same file in one call ([gallery example 06](../gallery/plot_06_source_in_datasheet_out.md)).

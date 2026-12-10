@@ -6,8 +6,8 @@ at the root, `docs/` for these pages. Four folders are this package's own and st
 | Folder | What it holds |
 |---|---|
 | [`eval/`](https://github.com/zacharyyamaoka/datasheet-extractor/tree/main/eval) | the Option 1 vs Option 2 evaluation: `run.py` (runs), `score.py` (scores), `synthetic/` (truth rows), `results/` (scores), `RESULTS.md` (the write-up). Runs themselves live outside git ([Run the evaluation](../how-to/run-the-evaluation.md)) |
-| [`fields/`](https://github.com/zacharyyamaoka/datasheet-extractor/tree/main/fields) | field lists the CLI and the Sources app read: one `<category>.json` each ([Write a field list](../how-to/write-a-field-list.md)) |
-| [`scripts/`](https://github.com/zacharyyamaoka/datasheet-extractor/tree/main/scripts) | `make_fields.py` (generates `fields/` from robotparts' vocabulary) and `bridge_demo.py` ([Run the bridge demo](../how-to/run-the-bridge-demo.md)) |
+| [`fields/`](https://github.com/zacharyyamaoka/datasheet-extractor/tree/main/fields) | fields.json files generated from the Python field lists in `src/datasheet_extractor/fields/` (`actuator.json` from `ACTUATOR`), for the Sources app and tools that are not Python ([Write a field list](../how-to/write-a-field-list.md)) |
+| [`scripts/`](https://github.com/zacharyyamaoka/datasheet-extractor/tree/main/scripts) | `bridge_demo.py` ([Run the bridge demo](../how-to/run-the-bridge-demo.md)) |
 | [`skills/`](https://github.com/zacharyyamaoka/datasheet-extractor/tree/main/skills) | the agent skill ([Use the agent skill](../how-to/use-the-agent-skill.md)) |
 | [`tests/fixtures/bundles/`](https://github.com/zacharyyamaoka/datasheet-extractor/tree/main/tests/fixtures/bundles) | Markdownify bundles of synthetic datasheets (PDF, PNG, HTML) with the model reply recorded for each: the tests, the gallery and the README quick start replay them, so none needs a model or the network |
 | `src/datasheet_extractor/sources/` | the Sources app: server, jobs, store, Copy as Spec, and its framework-free web page (`web/`, vendored modules pinned in `VENDOR.json`) |

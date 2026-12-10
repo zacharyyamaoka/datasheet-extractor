@@ -1,7 +1,7 @@
 # Tests, the package-graph check, then the docs site to GitHub Pages (package standard, 2026-12-10). A red test still
 # deploys (the site shows the code as it is); a broken docs build (--strict: dead links, missing snippets) does not.
 # WHY no model, Markdownify or network here: the gallery and the README quick start replay the committed fixtures'
-# recorded replies (tests/fixtures/bundles/).
+# recorded replies (tests/fixtures/bundles/) and draw them with source-highlighter (Chromium for the HTML page only).
 name: docs
 on:
   push:
@@ -25,6 +25,10 @@ jobs:
       - name: Install poppler
         # WHY: some tests read a PDF's page text with pdftotext (Option 2's reader, robotparts' too)
         run: sudo apt-get install -y --no-install-recommends poppler-utils
+      - name: Install Chromium for source-highlighter
+        # WHY: the gallery draws every result with source-highlighter; a PDF or an image page renders with pypdfium2 /
+        # Pillow, but a saved web page (example 04) is laid out by headless Chromium through Playwright
+        run: uv run --group docs playwright install --with-deps chromium-headless-shell
       - name: Package graph
         run: python3 tools/package_graph.py --check
       - name: Tests

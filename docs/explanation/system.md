@@ -8,7 +8,7 @@ app, Copy as Spec, the evaluation) reads the same `values.json`. Drawn by hand f
 ```mermaid
 flowchart TB
   src(["Datasheet: PDF · PNG · saved HTML · URL"]) -->|"markdownify<br/>(capture a URL, convert)"| bundle["Markdownify bundle<br/>markdown + every block, cell, word box"]
-  fl(["Field list<br/>fields/actuator.json"])
+  fl(["Field list (optional)<br/>fields.ACTUATOR"])
   bundle -->|"Option 1: an id per block and cell"| llm{{"One model call<br/>claude or codex CLI, no tools"}}
   src -.->|"Option 2: page images or text"| llm
   fl --> llm
@@ -38,7 +38,7 @@ checker: they replay a model reply recorded in `tests/fixtures/bundles/`, so not
 
 | Part | Job | Code |
 |---|---|---|
-| Field list | what to read: keys, labels as plain words, units, kind | `fields/*.json`, `src/datasheet_extractor/fields.py` |
+| Field list | what to read (optional): keys, labels as plain words in any language, units, kind | `src/datasheet_extractor/fields/` (Python; `ACTUATOR`), `fields/*.json` generated from it |
 | Markdownify | a source → a bundle: markdown with an id per block and table cell, and every word's box (PDF, image) or byte range (HTML); `markdownify capture` keeps a URL's bytes | run as a CLI from `option1.run_markdownify`, `sources/jobs.py` |
 | The model call | one call per source (per part model in a comparison table), headless, no tools, raw event stream kept | `src/datasheet_extractor/llm.py` |
 | Option 1 checker | the cited id is in the index, `raw` is in its text, the value is printed in `raw`, the row or column header carries the field's label (and names the part model) | `src/datasheet_extractor/option1.py`, `values.py` |

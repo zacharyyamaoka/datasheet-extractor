@@ -3,7 +3,7 @@
 # reads these; "Used by" is never written here, it is the reverse of other packages' built_on.
 schema = "package/1"
 name = "datasheet-extractor"
-one_line = "A field list in, checked values out — each pointing at the words in the source that print it."
+one_line = "A source in, checked values out — each pointing at the words in the source that print it."
 languages = ["python"]
 
 [links]
@@ -29,7 +29,7 @@ for = "Option 1's bundle (markdown + block/cell index + word boxes) and `markdow
 name = "source-highlighter"
 url = "https://github.com/zacharyyamaoka/source-highlighter"
 kind = "ours"
-for = "the Sources app's source pane: a value spotlit on its source (ES module, vendored)"
+for = "drawing a read: `result.highlight()` and every gallery picture (Python, `show` extra, v0.2), and the Sources app's source pane (ES module, vendored)"
 
 [[built_on]]
 name = "pdfplumber"

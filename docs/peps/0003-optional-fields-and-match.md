@@ -75,4 +75,4 @@ a non-default is used (`extractor.read`, `run.read`, `unlisted`, `match`).
 - Evidence: `tests/test_open_and_match.py` (written first, 14 of 15 failing before the change) covers `None`,
   `keep_unlisted` and each level on synthetic web pages and on the KM45-10 fixture, where "Red: V+ (18-28 V)" is
   dropped under "label" and "loose" and kept under "value_only". The goldens and acceptance tests are unchanged and
-  green. Gallery: `examples/plot_07_no_field_list.py`.
+  green. Gallery: `examples/plot_07_no_field_list.py` (`plot_05_no_field_list.py` since v0.4).

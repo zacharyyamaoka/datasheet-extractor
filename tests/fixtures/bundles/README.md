@@ -17,7 +17,7 @@ today's checker: no model call.
 
 `12-full-datasheet-pdf/reply-open.json` is a second recorded reply for the same PDF, with no field list
 (`extract_datasheet(source)`: every value under its printed `label`), recorded 2026-12-10 from the logged-in `claude`
-CLI (claude-opus-5-5, Claude Code 2.1.336) through today's Option 1 prompt; gallery example 07 replays it.
+CLI (claude-opus-5-5, Claude Code 2.1.336) through today's Option 1 prompt; gallery example 05 replays it.
 
 Changed from the cache copies (`~/.cache/datasheet-extractor/eval/`): `index.json` minified; `source.json` keeps
 only `sha256`, `bytes`, `media_type` and one retrieval whose URL is `https://example.com/km-series/<case>.<ext>`

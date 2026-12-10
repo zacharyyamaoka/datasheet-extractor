@@ -84,6 +84,9 @@ plugins:
       within_subsection_order: FileNameSortKey   # 01, 02, … in the order the tutorial walks them
       thumbnail_size: [800, 500]     # crisp cards (the default 400x280 letterboxes wide figures)
       download_all_examples: false   # WHY: mkdocs-gallery 0.10.4 zips notebooks it never wrote and the build dies
+      # WHY a Highlighted scraper (Zach, 2026-12-10: "should be using source highlighter to show the results"): every
+      # picture is a source drawn by source-highlighter, cropped to its marks; no hand-made matplotlib.
+      image_scrapers: [datasheet_extractor.show]
   - mkdocstrings:
       handlers:
         python:
