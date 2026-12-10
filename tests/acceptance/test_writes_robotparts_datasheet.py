@@ -6,6 +6,10 @@ WHY (Zach, Daily Note 2026-12-10): "The extractor is the only thing that writes 
 well not raw file but a Source in" and "the python thing that we extract we have the Source() of course but now we
 also have the datasheet, which is like the extract values from it."
 
+REVISED 2026-12-10 (Zach): "the datasheet should be type Datasheet. and it just holds free form spec. you shouldn't
+directly fill in the Bldc motor from here. thats a later step" -- the extractor emits `datasheet = Datasheet(...)` with
+free-form keys and never a model type (BldcMotor, ...); the part's type no longer matters to it.
+
 FROZEN RULER: committed before the change was dispatched; the implementer must not edit it.
     PYTHONPATH=<robotparts>/python uv run --isolated --extra test pytest -q tests/acceptance
 """
@@ -27,14 +31,15 @@ from datasheet_extractor import cli  # noqa: E402
 from datasheet_extractor.sources import products as products_module  # noqa: E402
 from datasheet_extractor.sources import server as server_module  # noqa: E402
 
-NEW_SOURCED_PART_PY = '''from robotparts.datasheet import IntegratedServo, Sources
+NEW_SOURCED_PART_PY = '''from robotparts.datasheet import Datasheet, Sources
 
 from robotparts import RobotPart
 
 sources = Sources(__file__)
 part = RobotPart("{id}", category="actuator", brand="Acme", model="{model}")
-datasheet = IntegratedServo.from_sources(sources, prefer=[])
+datasheet = Datasheet.from_sources(sources, prefer=[])
 '''
+MODEL_TYPES = {"BldcMotor", "Gearbox", "IntegratedServo", "IntegratedServoDatasheet"}
 
 
 def _new_repo(tmp_path):
@@ -53,11 +58,6 @@ def _module_names(text):
     return assigned, imported
 
 
-def test_a_part_in_the_new_form_has_its_type_read_from_robotparts(tmp_path):
-    _, own = _new_repo(tmp_path)
-    assert products_module.part_type(own) == ("robotparts.datasheet", "IntegratedServo")
-
-
 @pytest.mark.parametrize("name", ["12-full-datasheet-pdf", "12-full-datasheet-png", "12-full-datasheet-html"])
 def test_the_stated_form_is_a_robotparts_datasheet(tmp_path, name):
     repo, _ = _new_repo(tmp_path)
@@ -68,6 +68,14 @@ def test_the_stated_form_is_a_robotparts_datasheet(tmp_path, name):
     assert "robotparts.datasheet" in imported
     assert not any(m == "robot_models" or m.startswith("robot_models.") for m in imported)
     assert "robot_models" not in text and "TODO: check the part type" not in text
+    tree = ast.parse(text)
+    call = next(n.value for n in tree.body if isinstance(n, ast.Assign)
+                and any(getattr(t, "id", None) == "datasheet" for t in n.targets))
+    assert getattr(call.func, "id", None) == "Datasheet" and not call.args
+    assert all(k.arg and k.arg != "extra" for k in call.keywords)        # free-form keys, no extra= split
+    named = {n.id for n in ast.walk(tree) if isinstance(n, ast.Name)} | {a.name for n in ast.walk(tree)
+                                                                          if isinstance(n, ast.ImportFrom) for a in n.names}
+    assert not named & MODEL_TYPES, named & MODEL_TYPES
 
 
 @pytest.mark.parametrize("name", ["12-full-datasheet-pdf", "12-full-datasheet-html", "01-prose-spec-pdf"])
@@ -81,7 +89,7 @@ def test_the_stated_form_loads_with_robotparts_beside_its_raw_file(tmp_path, nam
     shutil.copyfile(answer["save_as"]["raw_from"], raw)
     source = load_source(py)
     assert source.file_sha256() == source.sha256
-    stated = {**source.values, **source.extra}
+    stated = dict(source.values)                                        # every key, free form (no extra split)
     assert stated and all(value.anchor for value in stated.values())
     if name.startswith("12-"):
         assert stated["peak_torque"].value == 4.8 and stated["peak_torque"].unit == "N·m"
