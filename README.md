@@ -37,7 +37,7 @@ any case) · `"value_only"` (the value just has to be printed).
 - **A whole robotparts part** — `extract part-sources <part folder> --write` (or `--all user/parts`): every document
   source of the part captured, extracted with its family's field list (`fields.for_family`: motor, gearbox, FOC drive,
   servo, power, camera, adapter, compute, connector) and written back; hand values it cannot read stay in
-  `<name>_manual.py` with the reason ([decision 0005](docs/peps/0005-a-part-s-sources-are-regenerated-by-extract.md)).
+  `<name>_manual.py` with the reason ([decision 0005](https://github.com/zacharyyamaoka/datasheet-extractor/blob/main/docs/peps/0005-a-part-s-sources-are-regenerated-by-extract.md)).
 
 It runs on your logged-in `claude` or `codex` CLI, no API key. How the pieces fit:
 [How it works](https://zacharyyamaoka.github.io/datasheet-extractor/explanation/system/).
