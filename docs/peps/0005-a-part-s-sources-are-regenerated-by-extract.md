@@ -36,12 +36,12 @@ the header's url via source_capture), extract with the family's list (`fields/fa
 BldcMotor, Gearbox, FocController, IntegratedServo, then robotparts' registry keys) plus one field per hand key and
 label, `keep_unlisted=True`, one run per variant column. The extracted value wins a disagreement; a hand `side=`,
 `bound=`, `basis=` or note on a value it also kept is carried, marked "by hand:". Never touched: `measurements.py`,
-`estimates.py`, kinds estimated / derived / inspected, a `_manual.py` someone else wrote. `--hold <part>` (a part a
-frozen acceptance test pins value by value): every hand value goes to `_manual.py`, which the part prefers in place
-of the regenerated file.
+`estimates.py`, kinds estimated / derived / inspected, a `_manual.py` someone else wrote. `--hold <part>` (a part robotparts' frozen user/acceptance ruler pins source by source): the hand `<name>.py` stays
+as it is and stays preferred; the extractor's reading is written beside it as `<name>_extracted.py`, which no
+`prefer=` names. A hand key the strict binding misses is re-checked at `match="loose"` from the same cached reply.
 
 ## Consequences
 Every document source is now the extractor's reading, with a selector per value; what it cannot read is visible as a
 `_manual.py` with the reason, which is the extractor's to-do list. Extractor gains (a fixed checker, a new label) show
-up by re-running. Held parts show the regenerated file beside their pinned values until the ruler moves. Tests:
+up by re-running. Held parts show the extractor's reading beside their pinned hand files until the ruler moves. Tests:
 `tests/test_part_sources.py`.
