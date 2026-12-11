@@ -3,7 +3,7 @@ clock; `server.App.as_spec` and `extract as-spec` feed them.
 
 - **Source file** (`as_stated`, the default): a whole `user/parts/<id>/sources/<name>.py`, robotparts.datasheet's form
   (robotparts PEP 0012, revised again 2026-12-10): a `Source(...)` header that pins the raw file by sha256, then
-  `datasheet = Datasheet(source, key=Spec(value, unit, raw="as printed", at=PageBox(...)|TextQuote(...), note=...))`,
+  `datasheet = Datasheet(key=Spec(value, unit, src=src, raw="as printed", at=PageBox(...)|TextQuote(...), note=...))`,
   the incomplete datasheet this one source states, free-form keys, every value a robotparts `Spec` carrying its source
   (the part file assembles them with `Datasheet.combine`; binding one into a model type, `BldcMotor` and the like, is
   robot_models' `from_part`, a later step). `raw` is the label as the source prints it; `at` is the source_capture
@@ -351,7 +351,7 @@ def as_stated(rows: list[dict], *, source_url: str | None, sha256: str | None, r
     """A whole robotparts.datasheet source file for the kept `rows`, ready to save as `sources/<name>.py` beside the raw
     file `<name><extension>` (the bundle's `source.<ext>`, the bytes `sha256` pins); "" when there are no rows.
 
-    - always `datasheet = Datasheet(source, key=Spec(value, unit, raw=..., at=..., note=...), ...)`, one keyword per
+    - always `datasheet = Datasheet(key=Spec(value, unit, src=src, raw=..., at=..., note=...), ...)`, one keyword per
       key (`keyword_of`), never a model type and never `extra=`. WHY (Zach, 2026-12-10): "the datasheet should be type
       Datasheet. and it just holds free form spec. you shouldn't directly fill in the Bldc motor from here. thats a
       later step" -- robot_models' `<Type>.from_part` binds it; and "A datasheet should just be a bunch of
@@ -401,7 +401,7 @@ def as_stated(rows: list[dict], *, source_url: str | None, sha256: str | None, r
         keyword = keyword_of(key)
         bare = key[len("spec."):] if key.startswith("spec.") else key
         label = (row.get("cite") or {}).get("label") or (bare if keyword != bare else None)
-        arguments = [_value(value)] + ([_text(unit)] if unit else [])
+        arguments = [_value(value)] + ([_text(unit)] if unit else []) + ["src=src"]
         if label:
             arguments.append(f"raw={_text(label)}")
         if found is not None and found.selector:
@@ -420,7 +420,7 @@ def as_stated(rows: list[dict], *, source_url: str | None, sha256: str | None, r
     lines.append(f"from {DATASHEET_MODULE} import Datasheet, Source")
     if used:
         lines.append(f"from source_capture import {', '.join(sorted(used))}")
-    lines += ["", "source = Source(", f"    {_text(title)},"]
+    lines += ["", "src = Source(", f"    {_text(title)},"]
     if assumed:
         lines.append('    # TODO: "manufacturer" is a guess (no maker name is known for this source); "retailer" '
                      "if this is a shop page")
@@ -435,8 +435,9 @@ def as_stated(rows: list[dict], *, source_url: str | None, sha256: str | None, r
         lines.append(f"    read_on={_text(retrieved_at[:10])},")
     lines += [")", ""]
     # WHY `datasheet =` (Zach, 2026-12-10): a source file holds its Source and the incomplete datasheet it states;
-    # WHY `Datasheet(source, ...)`: every Spec carries its source, and the Datasheet sets it on each one
-    lines.append("datasheet = Datasheet(source,")
+    # WHY `src=src` on every Spec and no positional on Datasheet (robotparts PEP 0012, revised a fourth time): every
+    # Spec carries its own source; the loader and literal checker refuse the older `Datasheet(source, ...)` form
+    lines.append("datasheet = Datasheet(")
     lines += [f"    {line}" for line in specs]
     lines.append(")")
     return "\n".join(lines) + "\n"

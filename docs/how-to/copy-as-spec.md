@@ -12,19 +12,19 @@ from robotparts import Spec
 from robotparts.datasheet import Datasheet, Source
 from source_capture import PageBox
 
-source = Source("KM45-10 — PDF (example.com)", kind="manufacturer", role="datasheet",
-                file="example_datasheet.pdf", sha256="a7a86c02…", read_on="2026-10-29")
+src = Source("KM45-10 — PDF (example.com)", kind="manufacturer", role="datasheet",
+             file="example_datasheet.pdf", sha256="a7a86c02…", read_on="2026-10-29")
 
-datasheet = Datasheet(source,
-    rated_torque=Spec(1.6, "N·m", raw="Rated torque1", at=PageBox(1, .2218, .2188, .0621, .0124),
+datasheet = Datasheet(
+    rated_torque=Spec(1.6, "N·m", src=src, raw="Rated torque1", at=PageBox(1, .2218, .2188, .0621, .0124),
                       note="at 25 °C ambient, housing on aluminium plate"),
-    buses=Spec("can", at=PageBox(1, .1642, .4167, .0513, .0124)),
+    buses=Spec("can", src=src, at=PageBox(1, .1642, .4167, .0513, .0124)),
 )
 ```
 
 - **Copy as Spec** (default): a whole robotparts.datasheet source file for robotparts `user/parts/<id>/sources/<name>.py`
-  (robotparts PEP 0012, revised again 2026-12-10): a `source = Source(...)` header pinning the raw file by sha256,
-  then `datasheet = Datasheet(source, key=Spec(value, unit, raw="label as printed", at=<selector>, note=...), ...)`,
+  (robotparts PEP 0012, revised again 2026-12-10): a `src = Source(...)` header pinning the raw file by sha256,
+  then `datasheet = Datasheet(key=Spec(value, unit, src=src, raw="label as printed", at=<selector>, note=...), ...)`,
   the incomplete datasheet this one source states, every value a robotparts `Spec` that carries its source. `at=` is
   the value's location as a typed source_capture selector, written as its constructor: `PageBox(page, x, y, w, h)`
   (fractions of the page) on a PDF or image, `TextQuote("exact", prefix=..., suffix=...)` on a web page, and

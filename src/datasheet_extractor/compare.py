@@ -1,7 +1,7 @@
 """How a regenerated robotparts source file is held to a golden one: `compare_datasheets(golden, regenerated)`.
 
 Both files are read statically (Python's `ast`), never imported: this package never imports robotparts, and a source
-file is data. Each `datasheet = Datasheet(source, key=Spec(value, unit, ...))` keyword (or the older `Stated(...)`) is one key, sorted into:
+file is data. Each `datasheet = Datasheet(key=Spec(value, unit, src=src, ...))` keyword (or the older `Stated(...)`) is one key, sorted into:
 
 - `agree`: in both, the same value and the same unit;
 - `differ`: in both, another value or another unit;

@@ -1,5 +1,5 @@
 """Copy as Spec's source-file form: the kept rows as a whole robotparts.datasheet `sources/<name>.py` (a
-`source = Source(...)` header pinned by sha256, then `datasheet = Datasheet(source, key=Spec(value, unit, raw=...,
+`src = Source(...)` header pinned by sha256, then `datasheet = Datasheet(key=Spec(value, unit, src=src, raw=...,
 at=PageBox(...)|TextQuote(...)))`, free-form keys), and robotparts' own parts (user/parts) in the product list so a
 batch can target them.
 
@@ -168,7 +168,7 @@ def test_the_source_file_names_the_part_folder_and_every_value_has_its_at(tmp_pa
     text = answer["text"]
     assert "from robotparts import Spec\nfrom robotparts.datasheet import Datasheet, Source\n" in text
     assert f"from source_capture import {'TextQuote' if arm == 'html' else 'PageBox'}\n" in text
-    assert "datasheet = Datasheet(source," in text and "TODO: check the part type" not in text and "extra=" not in text
+    assert "datasheet = Datasheet(" in text and "TODO: check the part type" not in text and "extra=" not in text
     wheres = _wheres(text)
     assert set(wheres) == {"nominal_voltage", "rated_torque", "peak_torque", "rated_speed", "gear_ratio", "mass",
                            "buses"}
@@ -204,7 +204,7 @@ def test_a_source_with_no_part_folder_is_the_same_free_form_datasheet_saved_as_a
     answer = server_module.App(home).as_spec(source_id)
     text = answer["text"]
     assert "from robotparts.datasheet import Datasheet, Source\n" in text and "Stated" not in text
-    assert "datasheet = Datasheet(source," in text and "TODO: check the part type" not in text
+    assert "datasheet = Datasheet(" in text and "TODO: check the part type" not in text
     assert answer["save_as"]["py"].startswith("<part folder>/sources/")
 
 
@@ -216,11 +216,11 @@ def test_an_open_mode_label_becomes_a_keyword_and_keeps_its_printed_label_as_raw
             {"id": "e", "key": "spec.2nd encoder", "value": "yes", "unit": "", "raw": "yes", "cite": {}}]
     text = spec_module.as_stated(rows, source_url="https://acme.example/km.pdf", sha256="ab" * 32,
                                  manufacturer="Acme", extension=".pdf")
-    assert "from robotparts.datasheet import Datasheet, Source\n" in text and "datasheet = Datasheet(source," in text
+    assert "from robotparts.datasheet import Datasheet, Source\n" in text and "datasheet = Datasheet(" in text
     assert "from source_capture" not in text                         # no value is located: no selector to import
-    assert 'peak_torque=Spec(4.8, "N·m", raw="Peak")' in text
-    assert 'noise_level_a=Spec(60, "dB", raw="Noise level (A)")' in text
-    assert 'Lead=Spec(5, "mm", raw="Lead")' in text                   # already a Python name: kept as printed
+    assert 'peak_torque=Spec(4.8, "N·m", src=src, raw="Peak")' in text
+    assert 'noise_level_a=Spec(60, "dB", src=src, raw="Noise level (A)")' in text
+    assert 'Lead=Spec(5, "mm", src=src, raw="Lead")' in text                   # already a Python name: kept as printed
     assert "class_=Spec(" in text and "spec_2nd_encoder=Spec(" in text
     assert "extra=" not in text and "values =" not in text
     compile(text, "<free form>", "exec")
@@ -232,7 +232,7 @@ def test_a_value_marked_only_by_its_cell_says_so_in_its_note():
     wheres = {"a": locate.Where("page=1&xywh=percent:10,20,30,2", "cell",
                                 "the cited block prints 'CAN' 2 times, so the block is marked, not one of them")}
     text = spec_module.as_stated(rows, source_url=None, sha256="ab" * 32, wheres=wheres, extension=".pdf")
-    assert ('buses=Spec("can", at=PageBox(1, .1, .2, .3, .02), note="the cited block prints '
+    assert ('buses=Spec("can", src=src, at=PageBox(1, .1, .2, .3, .02), note="the cited block prints '
             "'CAN' 2 times, so the block is marked, not one of them\")") in " ".join(text.split())  # wrapped at 120
     assert "from source_capture import PageBox\n" in text
     assert "url=" not in text                                         # a saved file with no web address has none
@@ -299,7 +299,7 @@ def _round_trip(compact: str) -> tuple[str, str, str]:
 def test_a_selector_literal_builds_the_same_selector_as_its_compact_where(compact):
     old, new, literal = _round_trip(compact)
     assert new == old, literal
-    assert spec_module.ats_of(f"datasheet = Datasheet(source, k=Spec(1, at={literal}))") == {"k": old}
+    assert spec_module.ats_of(f"datasheet = Datasheet(k=Spec(1, src=src, at={literal}))") == {"k": old}
 
 
 def test_a_page_box_literal_is_short_and_reads_as_zach_writes_it():

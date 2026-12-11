@@ -3,8 +3,8 @@
 =================================
 
 The whole package in one call: a saved source (a `source_capture.Source`) and what to read in; the robotparts source
-file out — `source = Source(...)` pinning the raw bytes by sha256, then
-`datasheet = Datasheet(source, key=Spec(value, unit, raw="label as printed", at=...))`. Markdownify's conversion runs
+file out — `src = Source(...)` pinning the raw bytes by sha256, then
+`datasheet = Datasheet(key=Spec(value, unit, src=src, raw="label as printed", at=...))`. Markdownify's conversion runs
 inside when it is needed, and the bundle and the model's reply are cached, so the same call twice asks the model once.
 
 Here the source is a page image (OCR'd by Markdownify, the bundle committed) and the reply a recorded one; drop

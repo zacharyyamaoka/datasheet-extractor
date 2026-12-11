@@ -97,7 +97,7 @@ It prints the file: the source pinned by its sha256, then one `Spec` per checked
 and where on the page it is:
 
 ```python
-source = Source(
+src = Source(
     "KM45-10 — PDF",
     kind="manufacturer",
     role="datasheet",
@@ -105,10 +105,10 @@ source = Source(
     sha256="a7a86c0290a740509879e2623dc8099df0152112a8ee03b36068b83c5d365802",
 )
 
-datasheet = Datasheet(source,
-    nominal_voltage=Spec(24, "V", raw="Rated voltage", at=PageBox(1, .2218, .1941, .0355, .0124)),
-    peak_torque=Spec(4.8, "N·m", raw="Peak torque", at=PageBox(1, .2218, .2424, .0621, .0124)),
-    mass=Spec(185, "g", raw="Weight", at=PageBox(1, .2218, .3163, .0445, .0124)),
+datasheet = Datasheet(
+    nominal_voltage=Spec(24, "V", src=src, raw="Rated voltage", at=PageBox(1, .2218, .1941, .0355, .0124)),
+    peak_torque=Spec(4.8, "N·m", src=src, raw="Peak torque", at=PageBox(1, .2218, .2424, .0621, .0124)),
+    mass=Spec(185, "g", src=src, raw="Weight", at=PageBox(1, .2218, .3163, .0445, .0124)),
     ...
 )
 7 kept, 2 dropped

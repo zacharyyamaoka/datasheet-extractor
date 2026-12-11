@@ -1,7 +1,7 @@
 """Source in, robotparts datasheet source file out: `extract_datasheet(source, fields)`, the one call.
 
     result = extract_datasheet(Source.from_file("jmc_drawing.pdf"), ACTUATOR, part_model="60ASM400")
-    result.text          # the whole `sources/<name>.py`: `source = Source(...)` + `datasheet = Datasheet(source, ...)`
+    result.text          # the whole `sources/<name>.py`: `src = Source(...)` + `datasheet = Datasheet(...)`
     result.highlight()   # every kept value boxed on its source (a source_highlighter Highlighted: .show(), .save())
     result.write(part_folder / "sources")      # <name>.py beside a copy of the raw bytes, <name><ext>; never overwrites
 
@@ -34,8 +34,8 @@ from .reading import bundle_for, read_values
 class ExtractedDatasheet:
     """One source's robotparts source file, and what went into it.
 
-    - `text`: the whole file (`source = Source(...)` pinning the raw bytes by sha256, then
-      `datasheet = Datasheet(source, key=Spec(value, unit, raw=..., at=PageBox(...)))`, free-form keys).
+    - `text`: the whole file (`src = Source(...)` pinning the raw bytes by sha256, then
+      `datasheet = Datasheet(key=Spec(value, unit, src=src, raw=..., at=PageBox(...)))`, free-form keys).
     - `name`: the file stem, robotparts' `<who>_<what>` pattern (`jmc_datasheet`, `steadywin_page`).
     - `rows`: the values the checker kept (values.json rows), in the file's order.
     - `dropped`: the values the model proposed and the checker dropped, each with its `reasons`.

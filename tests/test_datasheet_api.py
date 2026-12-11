@@ -107,8 +107,11 @@ def test_a_golden_in_the_spec_form_reads_like_the_stated_form():
     reader gives the same rows for either form."""
     old = _file('    a=Stated(1, "V", "Rated Voltage", where="page=1&xywh=percent:10,10,5,2"),\n')
     new = ("from robotparts import Spec\nfrom robotparts.datasheet import Datasheet, Source\n"
-           "from source_capture import PageBox\nsource = Source('x', kind='manufacturer')\n"
-           "datasheet = Datasheet(source,\n    a=Spec(1, \"V\", raw=\"Rated Voltage\", at=PageBox(1, .1, .1, .05, .02)),\n)\n")
+           "from source_capture import PageBox\nsrc = Source('x', kind='manufacturer')\n"
+           "datasheet = Datasheet(\n    a=Spec(1, \"V\", src=src, raw=\"Rated Voltage\", at=PageBox(1, .1, .1, .05, .02)),\n)\n")
     from datasheet_extractor.compare import stated
     assert stated(old) == stated(new) and stated(new)["a"][2] is not None
+    # the third form (robotparts PEP 0012, 2026-12-10): `Datasheet(source, ...)` with no `src=` is still read
+    older = new.replace("src = Source", "source = Source").replace("Datasheet(\n", "Datasheet(source,\n").replace("src=src, ", "")
+    assert stated(older) == stated(new)
 

@@ -1,4 +1,4 @@
-"""Acceptance: the extractor writes the new source-file form — `source = Source(...)` + `datasheet = <Type>(...)`, typed by
+"""Acceptance: the extractor writes the new source-file form — `src = Source(...)` + `datasheet = <Type>(...)`, typed by
 robotparts.datasheet (robotparts PEP 0012, 2026-12-10), never robot_models — and can write it into the part folder
 itself, so the extractor is the one writer of source files.
 
@@ -11,7 +11,7 @@ directly fill in the Bldc motor from here. thats a later step" -- the extractor 
 free-form keys and never a model type (BldcMotor, ...); the part's type no longer matters to it.
 
 REVISED AGAIN 2026-12-10 (Zach picked "Spec everywhere, with a typed location"): the extractor emits
-`datasheet = Datasheet(source, key=Spec(value, unit, raw="as printed", at=PageBox(...)|TextQuote(...)), ...)` — every
+`datasheet = Datasheet(key=Spec(value, unit, src=src, raw="as printed", at=PageBox(...)|TextQuote(...)), ...)` — every
 value a robotparts Spec carrying its source, every location a typed source_capture selector, no Stated, no where=.
 
 FROZEN RULER: committed before the change was dispatched; the implementer must not edit it.
@@ -68,7 +68,7 @@ def test_the_stated_form_is_a_robotparts_datasheet(tmp_path, name):
     home, source_id = helpers._home(tmp_path, name, ["acme-km45-10"])
     text = server_module.App(home, f"robotparts:{repo}").as_spec(source_id)["text"]
     assigned, imported = _module_names(text)
-    assert {"source", "datasheet"} <= assigned and "values" not in assigned
+    assert {"src", "datasheet"} <= assigned and "values" not in assigned
     assert "robotparts.datasheet" in imported
     assert not any(m == "robot_models" or m.startswith("robot_models.") for m in imported)
     assert "robot_models" not in text and "TODO: check the part type" not in text
@@ -76,11 +76,13 @@ def test_the_stated_form_is_a_robotparts_datasheet(tmp_path, name):
     call = next(n.value for n in tree.body if isinstance(n, ast.Assign)
                 and any(getattr(t, "id", None) == "datasheet" for t in n.targets))
     assert getattr(call.func, "id", None) == "Datasheet"
-    assert [getattr(a, "id", None) for a in call.args] == ["source"]    # Datasheet(source, ...)
+    assert call.args == []    # Datasheet(...): no positional source; each Spec carries src=src
     assert all(k.arg and k.arg != "extra" for k in call.keywords)        # free-form keys, no extra= split
     assert "Stated" not in text and "where=" not in text
     for k in call.keywords:
         assert getattr(k.value.func, "id", None) == "Spec", k.arg
+        src = {kw.arg: kw.value for kw in k.value.keywords}.get("src")
+        assert getattr(src, "id", None) == "src", k.arg
         at = {kw.arg: kw.value for kw in k.value.keywords}.get("at")
         assert at is not None and getattr(at.func, "id", None) in {"PageBox", "TextQuote", "TextPosition", "Page"}, k.arg
     assert "robotparts" in imported and "source_capture" in imported
@@ -105,6 +107,20 @@ def test_the_stated_form_loads_with_robotparts_beside_its_raw_file(tmp_path, nam
     assert stated and all(isinstance(v, Spec) and v.at is not None and v.source is source for v in stated.values())
     if name.startswith("12-"):
         assert stated["peak_torque"].value == 4.8 and stated["peak_torque"].unit == "N·m"
+
+
+@pytest.mark.parametrize("name", ["12-full-datasheet-pdf", "12-full-datasheet-html", "01-prose-spec-pdf"])
+def test_the_stated_form_passes_robotparts_literal_checker(tmp_path, name):
+    """The emitted `src = Source(...)` + `Spec(..., src=src)` form is the one robotparts' loader and its literal checker
+    accept (robotparts PEP 0012, revised a fourth time, 2026-12-10)."""
+    from robotparts.datasheet import literal, load_source
+    repo, _ = _new_repo(tmp_path)
+    home, source_id = helpers._home(tmp_path, name, ["acme-km45-10"])
+    py = tmp_path / "checked_source.py"
+    py.write_text(server_module.App(home, f"robotparts:{repo}").as_spec(source_id)["text"], encoding="utf-8")
+    assert literal.problems(py) == []
+    loaded = load_source(py)
+    assert loaded.datasheet.specs and all(spec.source is loaded for spec in loaded.datasheet.specs.values())
 
 
 def test_the_cli_writes_the_source_file_and_its_raw_into_the_part_folder_and_never_overwrites(tmp_path, capsys):

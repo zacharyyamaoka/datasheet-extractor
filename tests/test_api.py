@@ -263,7 +263,7 @@ def sources_home(tmp_path: pathlib.Path, case: pathlib.Path, values_json: pathli
 
 def stated_wheres(text: str) -> dict[str, str | None]:
     """{key: the compact selector of its `at=`, None when it has none} of every Spec(...) keyword of a source file's
-    `datasheet = Datasheet(source, ...)`. WHY evaluated here and not by spec.py's reader: the test reads the emitted
+    `datasheet = Datasheet(...)`. WHY evaluated here and not by spec.py's reader: the test reads the emitted
     literal with source_capture's own constructors, independent of the code under test."""
     import source_capture
     wheres = {}

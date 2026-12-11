@@ -13,7 +13,7 @@ DIR/llm/ keeps the call's prompt, schema, argv, raw events.jsonl and the parsed 
 
 `extract serve [--port 0] [--home DIR] [--products …]` runs the Sources app instead (CONTRACT.md; sources/server.py).
 `extract as-spec <source id> [--home DIR] [--product ID] [--spec] [--write]` prints a source's kept rows, paste-ready: a
-whole robotparts.datasheet source file (`source = Source(...)` + `datasheet = Datasheet(source, key=Spec(..., raw=...,
+whole robotparts.datasheet source file (`src = Source(...)` + `datasheet = Datasheet(source, key=Spec(..., raw=...,
 at=PageBox(...)))`, free-form keys, for robotparts user/parts), or with `--spec` `Spec(...)` lines for a catalogue part
 file. `--write` (with `--product`, an own part of a robotparts provider) writes the source file and copies its raw file
 into that part's `sources/` instead; it refuses, changing nothing, when the .py already exists.
@@ -212,8 +212,8 @@ def datasheet_main(argv: list[str]) -> int:
 
     from .datasheet import extract_datasheet
     parser = argparse.ArgumentParser(prog="extract datasheet", description="Source in, robotparts datasheet source "
-                                     "file out: one model call, the checker, then `source = Source(...)` + "
-                                     "`datasheet = Datasheet(source, key=Spec(...))` on stdout.")
+                                     "file out: one model call, the checker, then `src = Source(...)` + "
+                                     "`datasheet = Datasheet(key=Spec(..., src=src))` on stdout.")
     parser.add_argument("source", type=pathlib.Path, help="a local PDF, PNG/JPEG/WebP or HTML file")
     parser.add_argument("--fields", help="a field list: fields.json (CONTRACT §7), or a Python list as `module:NAME` "
                         "(datasheet_extractor.fields:ACTUATOR); read these first, each checked against its labels "

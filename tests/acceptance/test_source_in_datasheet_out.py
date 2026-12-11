@@ -8,7 +8,7 @@ future right you need to be able to regenreate the same thing".
 
 The three gates this file freezes:
 
-- **API** — `extract_datasheet(Source, fields)` returns the source file robotparts reads (`source = Source(...)` that
+- **API** — `extract_datasheet(Source, fields)` returns the source file robotparts reads (`src = Source(...)` that
   pins the bytes by sha256, `datasheet = Datasheet(key=Stated(...))`); the same Source + the same model reply give the
   same file byte for byte; the CLI `extract datasheet` prints that same file; `.write(folder)` never overwrites.
 - **Synthetic hidden truth** — a page generated from numbers this test draws (the truth is never shown to the code
@@ -94,7 +94,7 @@ def test_a_source_in_gives_a_robotparts_source_file_out(tmp_path, monkeypatch, c
     raw = _raw(case)
     result = extract_datasheet(Source.from_file(raw), FIELDS, part_model=part_model, bundle=BUNDLES / case)
 
-    assert {"source", "datasheet"} <= _assigned(result.text)
+    assert {"src", "datasheet"} <= _assigned(result.text)
     assert "from robotparts.datasheet import" in result.text
     assert hashlib.sha256(raw.read_bytes()).hexdigest() in result.text, "the file must pin the raw bytes by sha256"
     assert "BldcMotor" not in result.text and "extra=" not in result.text

@@ -222,7 +222,7 @@ def source_in_datasheet_out() -> Path:
     right.set_xlim(0, 1)
     right.set_ylim(0, 1)
     right.text(0, 0.97, f"{result.name}.py", fontsize=17, weight="bold", family=MONO, va="top", color=INK)
-    right.text(0, 0.89, "datasheet = Datasheet(source,", fontsize=13, family=MONO, va="top", color=MUTED)
+    right.text(0, 0.89, "datasheet = Datasheet(", fontsize=13, family=MONO, va="top", color=MUTED)
     for index, keyword in enumerate(datasheet.keywords):
         named = {kw.arg: kw.value for kw in keyword.value.keywords}
         args = [ast.literal_eval(arg) for arg in keyword.value.args]
@@ -231,7 +231,7 @@ def source_in_datasheet_out() -> Path:
         right.text(0.02, y, f"{number}", fontsize=12, weight="bold", color="white", va="top", ha="center",
                    bbox=dict(boxstyle="circle,pad=0.25", facecolor=KEPT, edgecolor="none"))
         raw = f", raw={ast.literal_eval(named['raw'])!r}" if "raw" in named else ""
-        right.text(0.05, y, f"{keyword.arg}=Spec({', '.join(repr(a) for a in args)}{raw}, at=…)", fontsize=12,
+        right.text(0.05, y, f"{keyword.arg}=Spec({', '.join(repr(a) for a in args)}, src=src{raw}, at=…)", fontsize=12,
                    family=MONO, va="top", color=INK)
         selector = read_selector(named["at"]) if "at" in named else None
         if selector is not None and hasattr(selector, "w"):
