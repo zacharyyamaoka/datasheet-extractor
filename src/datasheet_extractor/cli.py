@@ -259,6 +259,50 @@ def datasheet_main(argv: list[str]) -> int:
     return 0
 
 
+def part_sources_main(argv: list[str]) -> int:
+    """`extract part-sources <part folder>... [--all ROOT] [--write] [--hold ID ...] [--only NAME ...] [--report F]`:
+    regenerate a robotparts part's sources/*.py with source_capture -> extract_datasheet (part_sources.py). Without
+    `--write` it reads and reports only. Prints one line per source; `--report` writes every value's verdict as JSON."""
+    from . import part_sources
+    parser = argparse.ArgumentParser(prog="extract part-sources", description="Regenerate a robotparts part's "
+                                     "sources/*.py: capture each document, extract it with the family's field list, "
+                                     "keep the hand header, move hand values the extractor did not keep to "
+                                     "<name>_manual.py, and wire it into the part file's prefer.")
+    parser.add_argument("folders", nargs="*", type=pathlib.Path, help="part folders (each holds sources/)")
+    parser.add_argument("--all", type=pathlib.Path, help="every part folder with a sources/ under this root "
+                        "(robotparts' user/parts)")
+    parser.add_argument("--write", action="store_true", help="write the files (default: report only)")
+    parser.add_argument("--hold", nargs="*", default=(), help="part ids a frozen acceptance test pins: their hand "
+                        "values stay preferred (in <name>_manual.py) and the regenerated file stands beside them")
+    parser.add_argument("--only", nargs="*", default=(), help="only these source names (file stems)")
+    parser.add_argument("--match", choices=fields_module.MATCHES, default="label")
+    parser.add_argument("--model", choices=("claude", "codex"), default="claude")
+    parser.add_argument("--work", type=pathlib.Path, help="keep every run (values.json, the model's reply) here")
+    parser.add_argument("--report", type=pathlib.Path, help="write the per-value report as JSON here")
+    arguments = parser.parse_args(argv)
+    folders = list(arguments.folders) + (part_sources.part_folders(arguments.all) if arguments.all else [])
+    if not folders:
+        parser.error("name a part folder or --all ROOT")
+    results = []
+    for folder in folders:
+        result = part_sources.regenerate_part(folder, hold=folder.name in arguments.hold, match=arguments.match,
+                                              model=arguments.model, write=arguments.write,
+                                              only=tuple(arguments.only), work=arguments.work)
+        results.append(result)
+        for source in result["sources"]:
+            if source["status"] == "skipped":
+                continue
+            print(f"{result['part']}/{source['name']}: {source['status']} {source['why']}".rstrip()
+                  + (f" kept {source['kept']}, same {len(source['same'])}, changed {len(source['changed'])}, "
+                     f"manual {len(source['manual'])}, new {len(source['new'])}" if source["status"] == "regenerated"
+                     else ""))
+        for change in result["wiring"]:
+            print(f"{result['part']}: {change}")
+    if arguments.report:
+        arguments.report.write_text(json.dumps(results, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return 1 if any(s["status"] == "failed" for r in results for s in r["sources"]) else 0
+
+
 def main(argv: list[str] | None = None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
     if argv and argv[0] == "datasheet":
@@ -270,6 +314,8 @@ def main(argv: list[str] | None = None) -> int:
         return server.main(argv[1:])
     if argv and argv[0] == "as-spec":
         return as_spec_main(argv[1:])
+    if argv and argv[0] == "part-sources":
+        return part_sources_main(argv[1:])
     parser = argparse.ArgumentParser(prog="extract", description="A datasheet and a field list in, checked values "
                                      "out (Markdownify CONTRACT §7).")
     parser.add_argument("source", type=pathlib.Path, help="a local PDF, PNG/JPEG or HTML file")

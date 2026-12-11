@@ -71,6 +71,22 @@ UNIT_FORMS: dict[str, str] = {
     "ft": r"(?<=\d)\s?ft(?![A-Za-z])",
     "oz": r"(?<=\d)\s?oz(?![A-Za-z])",
     "°F": r"°\s*F(?![A-Za-z])|℉",
+    # Added 2026-12-11 for the family field lists (families.py: motors, drives, cameras, compute boxes): each anchored
+    # to a number or a bracketed unit cell, as the 2026-12-10 additions are.
+    "mN·m/A": rf"(?<![A-Za-z])mN{_SEP}m\s*/\s*A(?![A-Za-z])",
+    "N·m/arcmin": rf"(?<![A-Za-zμµ])N{_SEP}[mM]\s*/\s*(?:arc\s*-?\s*min|′|')",
+    "N·m/rad": rf"(?<![A-Za-zμµ])N{_SEP}[mM]\s*/\s*rad(?![A-Za-z])",
+    "µH": r"(?<=\d)\s?[µμu]H(?![A-Za-z])|\(\s*[µμu]H\s*\)",
+    "H": r"(?<=\d)\s?H(?![A-Za-z0-9])|\(\s*H\s*\)",
+    "µs": r"(?<=\d)\s?[µμu]s(?![A-Za-z])|\(\s*[µμu]s\s*\)",
+    "s": r"(?<=\d)\s?s(?:ec(?:onds?)?)?(?![A-Za-z])|\(\s*s\s*\)",
+    "px": r"(?i)(?<![a-z])(?:px|pixels?)(?![a-z])",
+    "GHz": r"(?i)(?<![a-z])ghz(?![a-z])",
+    "TB": r"(?<=\d)\s?TB(?![A-Za-z])",
+    "GB": r"(?<=\d)\s?GB(?![A-Za-z/])",
+    "MB": r"(?<=\d)\s?MB(?![A-Za-z/])",
+    "KB": r"(?<=\d)\s?[kK]B(?![A-Za-z/])",
+    "bit/s": r"(?i)(?<![a-z])(?:bit/s|bps|baud)(?![a-z])",
 }
 DIAMETER_MARKS = "ΦφФф⌀Øø"
 

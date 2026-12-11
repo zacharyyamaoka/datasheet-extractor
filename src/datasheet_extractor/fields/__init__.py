@@ -37,7 +37,8 @@ from collections.abc import Iterable, Sequence
 
 from .units import DIAMETER_MARKS, UNIT_CELL, UNIT_FORMS, canonical_unit, unit_found, unit_only
 
-__all__ = ["ACTUATOR", "DIAMETER_MARKS", "MATCHES", "UNIT_CELL", "UNIT_FORMS", "Field", "FieldList", "by_key",
+__all__ = ["ACTUATOR", "ADAPTER", "BLDC_MOTOR", "CAMERA", "COMPUTE", "CONNECTOR", "FAMILIES", "FOC_CONTROLLER",
+           "GEARBOX", "INTEGRATED_SERVO", "POWER", "for_family", "DIAMETER_MARKS", "MATCHES", "UNIT_CELL", "UNIT_FORMS", "Field", "FieldList", "by_key",
            "canonical_unit", "check_match", "dump", "label_found", "label_pattern", "load", "loose_label_found",
            "resolve", "sheet_field", "slug", "to_json", "unit_found", "unit_only"]
 
@@ -224,3 +225,5 @@ def loose_label_found(field: Field, text: str) -> bool:
 
 
 from .actuator import ACTUATOR  # noqa: E402  (WHY last: actuator.py imports Field from this module)
+from .families import (ADAPTER, BLDC_MOTOR, CAMERA, COMPUTE, CONNECTOR, FAMILIES, FOC_CONTROLLER, GEARBOX,  # noqa: E402
+                       INTEGRATED_SERVO, POWER, for_family)

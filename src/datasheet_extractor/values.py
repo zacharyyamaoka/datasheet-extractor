@@ -61,6 +61,12 @@ def printed_numbers(raw: str) -> list[tuple[str, list[float]]]:
 def parse_value(printed: str, field: Field):
     """The model's value string -> the JSON value, in the source's own unit. Raises ValueError."""
     printed = (printed or "").strip()
+    if field.is_text and not field.allowed:
+        # WHY as printed (2026-12-11): a free text ("IP65", "Planetary") is the source's own word, and its case is part
+        # of it; lowering it is for a field that maps onto a vocabulary of names (`allowed`: buses), below
+        if not printed:
+            raise ValueError("an empty text")
+        return [printed]
     if field.is_text:
         names = [item.strip().lower() for item in printed.split(",") if item.strip()]
         bad = [name for name in names if field.allowed and name not in field.allowed]
