@@ -137,12 +137,13 @@ def test_wiring_puts_the_manual_file_after_its_source_and_moves_its_picks(part):
     assert part_sources.wire(path, [_report(manual=("mass",))], hold=False) == [], "wiring twice changes nothing"
 
 
-def test_held_wiring_prefers_the_hand_values_in_place_of_the_regenerated_file(part):
+def test_a_held_part_keeps_its_hand_file_and_its_wiring(part):
     path = part / "steadywin-gim4305-10.py"
-    part_sources.wire(path, [_report()], hold=True)
-    text = path.read_text()
-    assert "prefer=[sources.steadywin_page_manual, sources.estimates]" in text
-    assert re.search(r"sources\.steadywin_page(?!_manual)\b", text) is None
+    before = path.read_text()
+    assert part_sources.wire(path, [_report()], hold=True) == [] and path.read_text() == before
+    extracted = part_sources.HandSource(pathlib.Path("steadywin_page_extracted.py"), "", "", [],
+                                        {"kind": "manufacturer", "role": "datasheet"}, "", [])
+    assert part_sources.extractable(extracted)[0] is False
 
 
 def test_the_manual_file_keeps_each_hand_value_verbatim(part):

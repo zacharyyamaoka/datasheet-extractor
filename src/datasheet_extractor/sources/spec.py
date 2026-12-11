@@ -149,6 +149,18 @@ def _quote(row: dict, texts: dict[str, str] | None) -> str | None:
     return f"{label} {cell}" if label and label.lower() not in cell.lower() else cell
 
 
+def _printed_quote(row: dict) -> str | None:
+    """The words an Option 2 row quoted, as the checker found them: an html grounding's text quote, else the
+    proposal's quote."""
+    grounding = row.get("grounding") or []
+    for item in grounding if isinstance(grounding, list) else [grounding]:
+        exact = ((item or {}).get("html") or {}).get("text_quote", {}).get("exact") if isinstance(item, dict) else None
+        if exact:
+            return " ".join(exact.split())
+    quote = (row.get("proposed") or {}).get("quote")
+    return " ".join(quote.split()) if isinstance(quote, str) and quote.strip() else None
+
+
 def _page(row: dict) -> int | None:
     grounding = row.get("grounding") or []
     grounding = grounding if isinstance(grounding, list) else [grounding]
@@ -400,7 +412,9 @@ def as_stated(rows: list[dict], *, source_url: str | None, sha256: str | None, r
         unit = row.get("unit")
         keyword = keyword_of(key)
         bare = key[len("spec."):] if key.startswith("spec.") else key
-        label = (row.get("cite") or {}).get("label") or (bare if keyword != bare else None)
+        # WHY the quote next (2026-12-11): Option 2 cites no cell, only the words it quoted ("Mass: 2.5g"), which the
+        # checker found in the source; they are what the source prints for the value, so they are its `raw`
+        label = (row.get("cite") or {}).get("label") or _printed_quote(row) or (bare if keyword != bare else None)
         arguments = [_value(value)] + ([_text(unit)] if unit else []) + ["src=src"]
         if label:
             arguments.append(f"raw={_text(label)}")

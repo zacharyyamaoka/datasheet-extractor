@@ -95,7 +95,7 @@ def value_problems(field: Field, value, printed: str, raw: str) -> list[str]:
         if not isinstance(value, list) or not value:
             return [f"value {value!r} is not a list of names"]
         text = normal(raw).lower()
-        missing = [name for name in value if not re.search(r"(?<![a-z0-9])" + re.escape(name).replace(r"\-", r"[-\s]?"),
+        missing = [name for name in value if not re.search(r"(?<![a-z0-9])" + re.escape(name.lower()).replace(r"\-", r"[-\s]?"),
                                                             text)]
         return [f"{missing!r} is not printed in raw {raw!r}"] if missing else []
     if isinstance(value, bool) or not isinstance(value, (int, float)):

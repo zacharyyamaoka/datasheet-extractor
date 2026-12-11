@@ -17,9 +17,10 @@ listing), top to bottom:
    to it);
 5. **report** per value: same, changed (hand vs extracted, the extracted one kept), manual (and why), new.
 
-`hold=True` (a part a frozen acceptance test pins value by value): `<name>.py` is regenerated the same way, but every
-hand value goes into `<name>_manual.py` and the part prefers that file in place of `<name>.py`, so what the part states
-does not move; the regenerated file stands beside it, shown in the Sources table with every disagreement.
+`hold=True` (a part a frozen acceptance test pins source by source, robotparts user/acceptance): the hand-written
+`<name>.py` stays exactly as it is and the part keeps preferring it; the extractor's reading is written beside it as
+`<name>_extracted.py`, which no `prefer=` names, so the Sources table shows it with every disagreement and nothing the
+part states moves until the ruler does.
 
 WHY (Zach, 2026-12-11): "update all parts to actually use datasheet extract to generate all the sources" — the
 extractor, not a person, writes source files (its 2026-12-10 rule, "The extractor is the only thing that writes source
@@ -197,7 +198,7 @@ def extractable(source: HandSource) -> tuple[bool, str]:
     kind, roles = source.header.get("kind"), source.roles
     if source.name in PROTECTED:
         return False, "measured or estimated by us: never regenerated"
-    if source.name.endswith("_manual"):
+    if source.name.endswith(("_manual", "_extracted")):
         return False, "the hand values kept beside a regenerated file"
     manual = source.path.with_name(f"{source.name}_manual.py")
     if manual.is_file() and "kept beside the regenerated" not in " ".join(manual.read_text(encoding="utf-8").split()):
@@ -232,9 +233,11 @@ def capture_raw(source: HandSource):
     extension = {"application/pdf": ".pdf", "text/html": ".html"}.get(captured.media_type) or \
         pathlib.Path(captured.path).suffix or ".html"
     target = source.path.with_suffix(extension)
-    shutil.copyfile(captured.path, target)
-    changes = {"file": target.name, "sha256": captured.sha256, "read_on": (captured.retrieved_at or "")[:10] or None}
-    return Source.from_file(target, origin=url), changes
+    # WHY copied only once the read is good (regenerate_source): a bot wall or an error page captured in the
+    # page's place states nothing, and must not settle into sources/ as if it were the page
+    changes = {"file": target.name, "sha256": captured.sha256, "read_on": (captured.retrieved_at or "")[:10] or None,
+               "_copy": (captured.path, target)}
+    return Source.from_file(captured.path, origin=url), changes
 
 
 # --- the extracted file, read back -------------------------------------------------------------------------------
@@ -285,6 +288,8 @@ def _si(value, unit):
 def same_value(hand_value, hand_unit, value, unit) -> bool:
     """Equal as stated: numbers equal in SI (a factor both units know) or in the same unit; texts equal ignoring case
     and spaces; a per-column dict equal column by column."""
+    if isinstance(hand_value, (tuple, list)) and len(hand_value) == 1 and isinstance(value, str):
+        hand_value = hand_value[0]
     if isinstance(hand_value, dict) and isinstance(value, dict):
         return set(hand_value) == set(value) and all(same_value(hand_value[c], hand_unit, value[c], unit)
                                                      for c in hand_value)
@@ -309,6 +314,11 @@ def same_value(hand_value, hand_unit, value, unit) -> bool:
     return hand_value == value and (hand_unit or "") == (unit or "")
 
 
+def _range_read_as_one_end(hand_value, value) -> bool:
+    return isinstance(hand_value, (tuple, list)) and len(hand_value) == 2 and \
+        all(isinstance(v, (int, float)) for v in hand_value) and isinstance(value, (int, float))
+
+
 def shown(value, unit) -> str:
     return f"{value!r}{' ' + unit if unit else ''}"
 
@@ -322,12 +332,19 @@ def fields_for(part: PartInfo, source: HandSource) -> tuple[fields_module.Field,
     checker still checks every value against the source, so a hand label never lets a value through on its own."""
     family = list(fields_module.for_family(part.family) or ())
     by_key = {field.key: index for index, field in enumerate(family)}
+    shared = fields_module.by_key(fields_module.ACTUATOR)
+    for spec in source.specs:
+        # a hand key another family's list defines (buses on a connector) is read with that field's labels and rules
+        if spec.key not in by_key and spec.key in shared:
+            family.append(shared[spec.key])
+            by_key[spec.key] = len(family) - 1
     for spec in source.specs:
         label = spec.literal("raw")
         labels = (label,) if isinstance(label, str) and re.search(r"[^\W\d_]", label) else ()
         unit = spec.unit if isinstance(spec.unit, str) else ""
-        kind = "text" if isinstance(spec.value, str) or (isinstance(spec.value, dict) and any(
-            isinstance(v, str) for v in spec.value.values())) else "number"
+        values = list(spec.value.values()) if isinstance(spec.value, dict) else \
+            list(spec.value) if isinstance(spec.value, (list, tuple)) else [spec.value]
+        kind = "text" if any(isinstance(v, str) for v in values) else "number"
         if spec.key in by_key:
             field = family[by_key[spec.key]]
             family[by_key[spec.key]] = dataclasses.replace(
@@ -396,28 +413,50 @@ def regenerate_source(part: PartInfo, source: HandSource, *, hold: bool = False,
     fields = fields_for(part, source)
     columns = tuple(source.header.get("columns") or ())
     work = pathlib.Path(work or tempfile.mkdtemp(prefix="part-sources-"))
-    runs, outs = {}, []
-    try:
+    def read(level: str):
+        runs, outs = {}, []
         for column in columns or (None,):
-            runs[column], used = _extract(captured, fields, column or part.model, match=match, model=model,
-                                          out=work / source.name / (column or "part"))
+            runs[column], used = _extract(captured, fields, column or part.model, match=level, model=model,
+                                          out=work / source.name / level / (column or "part"))
             outs.append(used)
+        return runs, outs
+
+    try:
+        runs, outs = read(match)
+        first = next(iter(runs.values()))
+        extracted = _merge_columns({column: extracted_specs(run.text) for column, run in runs.items()}, columns)
+        missing = [spec.key for spec in source.specs if spec.key not in extracted]
+        if missing and match == "label":
+            # WHY a second, looser check for the hand keys only (the model's reply is cached, so no new call): a
+            # product page prints "Mass: 2.5 g" in a list, where the strict binding finds no row label; at
+            # match="loose" the label need only sit near the value, and the Spec's note says it was kept so
+            # (docs/peps/0003-optional-fields-and-match.md). New keys stay at the strict level.
+            loose, _ = read("loose")
+            looser = _merge_columns({column: extracted_specs(run.text) for column, run in loose.items()}, columns)
+            extracted.update({key: looser[key] for key in missing if key in looser})
+            runs = {**{f"loose:{c}": r for c, r in loose.items()}, **runs}
     except Exception as error:  # noqa: BLE001
         report.status, report.why = "failed", f"extraction failed: {type(error).__name__}: {error}"
         return report
-    first = next(iter(runs.values()))
     report.option = first.option
     meta = json.loads((outs[0] / "values.json").read_text(encoding="utf-8")).get("extractor") or {}
-    extracted = _merge_columns({column: extracted_specs(run.text) for column, run in runs.items()}, columns)
     selectors = set().union(*(_selectors(run.text) for run in runs.values()))
     selectors |= {name for value in source.header.values() if isinstance(value, Code)
                   for name in re.findall(r"\b([A-Z]\w*)\(", value)}
-    dropped = [row for run in runs.values() for row in run.dropped]
+    dropped = [row for key, run in runs.items() if not str(key).startswith("loose:") for row in run.dropped]
 
     hand = {spec.key: spec for spec in source.specs}
     manual: list[HandSpec] = []
     for key, spec in hand.items():
         found = extracted.get(key)
+        if found is not None and _range_read_as_one_end(spec.value, found.value):
+            # WHY: a printed range read as one number is half the statement; the hand range stays, marked
+            manual.append(spec)
+            report.manual.append({"key": key, "hand": shown(spec.value, spec.unit),
+                                  "reason": f"the extractor read one number ({shown(found.value, found.unit)}) where "
+                                            f"the hand file states the printed range"})
+            extracted.pop(key)
+            continue
         if found is None:
             manual.append(spec)
             report.manual.append({"key": key, "hand": shown(spec.value, spec.unit),
@@ -430,14 +469,33 @@ def regenerate_source(part: PartInfo, source: HandSource, *, hold: bool = False,
                                    "extracted": shown(found.value, found.unit)})
     report.new = [key for key in extracted if key not in hand]
     report.kept = len(extracted)
-    if hold:
-        manual = list(source.specs)
+    copy = header_changes.pop("_copy", None)
+    if copy is not None and not extracted:
+        report.status = "failed"
+        report.why = (f"the page captured from {source.header.get('url')} states none of the values (a bot wall or "
+                      f"another page in its place?): the hand file is left as it was")
+        return report
+    if copy is not None and write:
+        shutil.copyfile(*copy)
     header = {**source.header, **{k: v for k, v in header_changes.items() if v is not None}}
+    if hold:
+        # WHY beside, not over (robotparts user/acceptance/test_datasheet_architecture.py pins each held part's source
+        # files by name, value, label and place): the hand file is the held value; the reading stands next to it
+        target = source.path.with_name(f"{source.name}_extracted.py")
+        report.files = [target.name]
+        report.status = "regenerated"
+        if write:
+            target.write_text(regenerated_text(source, header, extracted, hand, selectors, meta, today,
+                                               manual_name=None, hold=True), encoding="utf-8")
+        return report
     texts = {source.path: regenerated_text(source, header, extracted, hand, selectors, meta, today,
                                            manual_name=f"{source.name}_manual" if manual else None, hold=hold)}
     if manual:
-        texts[source.path.with_name(f"{source.name}_manual.py")] = manual_text(source, header, manual, report, today,
-                                                                              hold=hold)
+        # WHY the hand header, not the updated one: the hand values were read from the page as it was then, not from
+        # the copy captured now, so they keep pointing where they were read
+        texts[source.path.with_name(f"{source.name}_manual.py")] = manual_text(source, source.header, manual, report,
+                                                                              today,
+                                                                              hold=False)
     report.files = [path.name for path in texts]
     report.status = "regenerated"
     if write:
@@ -526,10 +584,11 @@ def regenerated_text(source: HandSource, header: dict, extracted: dict[str, Extr
                    f"the words that print it in {source.files[0] if source.files else 'the raw file'}, the file the "
                    f"sha256 pins. The header is the hand-written one this file replaced. A hand judgement on a value "
                    f"the extractor also read (side=, bound=, basis=, a note) is carried over, its note marked 'by hand:'.")
-    if manual_name and hold:
-        about += [""] + _wrap(f"Held: a frozen acceptance test pins this part's values, so the part prefers "
-                              f"{manual_name}.py (every hand value, unchanged) and this file is shown beside it, with "
-                              f"every disagreement, until the ruler moves.")
+    if hold:
+        about += [""] + _wrap(f"Held: a frozen acceptance test pins this part's sources value by value, so the "
+                              f"hand-written {source.name}.py stays as it is and the part keeps preferring it; this "
+                              f"file stands beside it, shown in the Sources table with every disagreement, and no "
+                              f"prefer= names it until the ruler moves.")
     elif manual_name:
         about += [""] + _wrap(f"Values the hand file stated that the extractor did not keep are in {manual_name}.py, "
                               f"each with why; the part prefers them right after this file.")
@@ -541,10 +600,10 @@ def regenerated_text(source: HandSource, header: dict, extracted: dict[str, Extr
         lines.append(f"from source_capture import {', '.join(sorted(selectors))}")
     lines += ["", _header_text(header), "", "datasheet = Datasheet("]
     for key, spec in extracted.items():
-        arguments = list(spec.args) + ["src=src"]
+        mine = hand.get(key)
+        arguments = [_as_tuple(spec, mine)] + list(spec.args[1:]) + ["src=src"]
         keywords = dict(spec.keywords)
         keywords.pop("src", None)
-        mine = hand.get(key)
         if mine is not None:
             hand_note = mine.literal("note")
             if hand_note:
@@ -561,19 +620,26 @@ def regenerated_text(source: HandSource, header: dict, extracted: dict[str, Extr
     return "\n".join(lines) + "\n"
 
 
+def _as_tuple(spec: Extracted, mine: HandSpec | None) -> str:
+    """The value's literal, a list of names as robotparts writes one, a tuple (`("usb", "can-fd")`); one name where
+    the hand file wrote a tuple stays a tuple of one."""
+    value = spec.value
+    if isinstance(value, list):
+        return "(" + ", ".join(_text(v) if isinstance(v, str) else repr(v) for v in value) + ("," if len(value) == 1
+                                                                                              else "") + ")"
+    if isinstance(value, str) and mine is not None and isinstance(mine.value, (tuple, list)):
+        return f"({_text(value)},)"
+    return spec.args[0]
+
+
 def manual_text(source: HandSource, header: dict, manual: list[HandSpec], report: SourceReport, today: str, *,
                 hold: bool) -> str:
     title = header.get("title") or source.name
     why = {row["key"]: row["reason"] for row in report.manual}
     about = _wrap(f"{title}: values read by hand, kept beside the regenerated {source.name}.py ({today}).") + [""]
-    if hold:
-        about += _wrap(f"Held: a frozen acceptance test pins this part's values, so the part prefers this file, every "
-                       f"hand value of the old {source.name}.py unchanged, while the regenerated file stands beside "
-                       f"it. What the extractor did with each:")
-    else:
-        about += _wrap(f"The hand transcription of each value datasheet-extractor did not keep when it regenerated "
-                       f"{source.name}.py, unchanged, under the same header. Never dropped silently: re-run "
-                       f"`extract part-sources` once the extractor reads it, or check it by hand. Why each is here:")
+    about += _wrap(f"The hand transcription of each value datasheet-extractor did not keep when it regenerated "
+                   f"{source.name}.py, unchanged, under the same header. Never dropped silently: re-run "
+                   f"`extract part-sources` once the extractor reads it, or check it by hand. Why each is here:")
     about.append("")
     for spec in manual:
         reason = why.get(spec.key) or next((f"the extractor read {row['extracted']} (kept in {source.name}.py)"
@@ -583,8 +649,7 @@ def manual_text(source: HandSource, header: dict, manual: list[HandSpec], report
     imports = [line for line in source.imports if "robotparts" not in line]
     lines = [_docstring(about), "from robotparts import Spec", "from robotparts.datasheet import Datasheet, Source"]
     lines += imports
-    note = ("held: the part prefers these hand values (frozen acceptance test)" if hold
-            else f"values read by hand that datasheet-extractor did not keep ({today})")
+    note = f"values read by hand that datasheet-extractor did not keep ({today})"
     lines += ["", _header_text(header, note), "", "datasheet = Datasheet("]
     lines += [f"    {spec.segment}," for spec in manual]
     lines.append(")")
@@ -603,7 +668,7 @@ def wire(part_file: pathlib.Path, reports: list[SourceReport], *, hold: bool, wr
     `sources.<name>` (or in its place when held), and a `pick` of a key now stated only by the manual file moved to
     it. A part with no `prefer=` takes its sources in name order, which puts `<name>_manual` right after `<name>`.
     Returns what changed, one line each."""
-    if part_file is None:
+    if part_file is None or hold:
         return []
     text = original = part_file.read_text(encoding="utf-8")
     changes = []
