@@ -14,3 +14,4 @@ The why behind the package:
 - [The repo's folders](repo-layout.md) — what eval/, fields/, scripts/, skills/ and the fixtures are for.
 - [Decisions](../peps/index.md) — the forks it took and why.
 - [Built on · Used by](graph.md) — where it sits among the other packages.
+- [Versioning](versioning.md) — how its releases are numbered and what each change bumps.

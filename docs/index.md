@@ -31,3 +31,4 @@ How the parts fit: <a href="explanation/system/">System</a>.</figcaption>
 | [How-to](how-to/index.md) | recipes for one goal each: install it, extract a datasheet, run the Sources app, copy as spec, write a field list, run the bridge demo, run the evaluation, use the agent skill |
 | [Reference](reference/index.md) | the API, generated from the code, and the CLI |
 | [Explanation](explanation/index.md) | why: the [system](explanation/system.md) (a diagram of the parts), the [domain model](explanation/domain-model.md), the [contract](explanation/contract.md), the [scope](explanation/scope.md), Option 1 vs Option 2, where a value is printed, the release gate, the repo's folders, the [decisions](peps/index.md) |
+| [Changelog](changelog.md) | what changed in each version; how versions are numbered: [versioning](explanation/versioning.md) |

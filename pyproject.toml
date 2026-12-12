@@ -1,5 +1,7 @@
 [project]
 name = "datasheet-extractor"
+# WHY static (versioning/1, Zach 2026-12-12): this line is the one truth a dependent pins. Never edit it by hand:
+# `python3 tools/release.py` sets it from the change fragments in changes/ (docs/explanation/versioning.md).
 version = "0.4.0"
 description = "A source in, checked values out — each pointing at the words in the source that print it."
 readme = "README.md"
@@ -20,6 +22,45 @@ dependencies = [
 # with source-highlighter, which brings Pillow, pypdfium2 and Playwright; reading a datasheet needs none of them.
 show = ["source-highlighter"]
 
+# The changelog (versioning/1): one fragment per change in changes/<slug>.<type>.md; tools/release.py runs towncrier.
+[tool.towncrier]
+directory = "changes"
+filename = "CHANGELOG.md"
+start_string = "<!-- towncrier release notes start -->\n"
+title_format = "## {version} — {project_date}"
+# WHY our own template: towncrier's markdown default prints each fragment's slug as an issue link and lists trivial.
+template = "tools/changelog_template.md"
+
+[[tool.towncrier.type]]
+directory = "breaking"
+name = "Breaking"
+showcontent = true
+
+[[tool.towncrier.type]]
+directory = "added"
+name = "Added"
+showcontent = true
+
+[[tool.towncrier.type]]
+directory = "changed"
+name = "Changed"
+showcontent = true
+
+[[tool.towncrier.type]]
+directory = "deprecated"
+name = "Deprecated"
+showcontent = true
+
+[[tool.towncrier.type]]
+directory = "fixed"
+name = "Fixed"
+showcontent = true
+
+[[tool.towncrier.type]]
+directory = "trivial"
+name = "Trivial"
+showcontent = false
+
 [build-system]
 requires = ["uv_build>=0.11.25,<0.12.0"]
 build-backend = "uv_build"
@@ -28,6 +69,8 @@ build-backend = "uv_build"
 dev = [
     "pytest>=9.2.0",
     "source-highlighter",      # tests/test_concise_api.py draws `result.highlight()`
+    "towncrier>=24.7",
+    "griffe>=1",
 ]
 # WHY pinned majors (package standard, 2026-12-10): every package's site must look the same; bump them in
 # package_template, then `uvx copier update`. .python-version is 3.13: mkdocs-gallery 0.10.4 (its latest) uses

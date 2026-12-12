@@ -1,5 +1,5 @@
 # Changes here will be overwritten by Copier; NEVER EDIT MANUALLY
-_commit: e08e255
+_commit: 292b5a8
 _src_path: gh:zacharyyamaoka/package_template
 author: Zach Yamaoka
 kind: library
@@ -12,3 +12,4 @@ one_line: A source in, checked values out — each pointing at the words in the 
 owner: zacharyyamaoka
 repo: datasheet-extractor
 summary: ''
+version: 0.4.0
