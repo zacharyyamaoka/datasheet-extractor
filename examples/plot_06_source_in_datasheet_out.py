@@ -13,9 +13,10 @@ Here the source is a page image (OCR'd by Markdownify, the bundle committed) and
 
 from pathlib import Path
 
+from PIL import Image
 from source_capture import Source
 
-from datasheet_extractor import compare_datasheets, extract_datasheet
+from datasheet_extractor import compare_datasheets, extract_datasheet, show
 from datasheet_extractor.fields import ACTUATOR
 
 CASE = Path("../tests/fixtures/bundles/12-full-datasheet-png")
@@ -29,3 +30,8 @@ print(result.text)
 print(compare_datasheets(result.text, result.text).agreement)
 
 picture = result.highlight()
+
+# %%
+# The picture above as a PIL image (the PNG the gallery shows, cropped to its marks): its size in pixels.
+page: Image.Image = show.image(picture)
+print(page.size)

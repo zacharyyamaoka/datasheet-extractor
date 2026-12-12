@@ -2,6 +2,7 @@
 
 The why behind the package:
 
+- [Scope](scope.md) — what is in, what is left to other packages.
 - [System](system.md) — the parts and how data flows between them, as a diagram.
 - [Domain model](domain-model.md) — the types it speaks and how one becomes the next, drawn from the code.
 - [Contract](contract.md) — the Sources app: command, state on disk, stages, HTTP API, the effective record, the

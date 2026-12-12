@@ -9,9 +9,10 @@ code-point range into the pinned bytes, `char=a,b`). This page prints "24 V" twi
 
 from pathlib import Path
 
+from PIL import Image
 from source_capture import Source
 
-from datasheet_extractor import extract_datasheet
+from datasheet_extractor import extract_datasheet, show
 from datasheet_extractor.fields import ACTUATOR
 
 CASE = Path("../tests/fixtures/bundles/03-simple-table-html")
@@ -21,3 +22,8 @@ for row, at in zip(result.rows, result.locations):
     print(f"{row['key']:<16} {row['raw']!r:<12} {at}")
 
 quotes = result.highlight("box")
+
+# %%
+# The picture above as a PIL image (the PNG the gallery shows, cropped to its marks): its size in pixels.
+page: Image.Image = show.image(quotes)
+print(page.size)

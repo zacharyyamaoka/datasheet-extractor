@@ -5,6 +5,8 @@ to start, where everything else lives. Its links go to the published docs pages,
 docs home alike. The depth lives in docs/; the docs home includes the marked sections below verbatim
 (pymdownx.snippets), so they are written once. Headings are the package standard: keep them. -->
 
+![datasheet-extractor: the first gallery example's result](docs/assets/hero.png)
+
 <!-- --8<-- [start:overview] -->
 **A source in, checked values out — each pointing at the words in the source that print it.**
 
@@ -42,26 +44,18 @@ any case) · `"value_only"` (the value just has to be printed).
 It runs on your logged-in `claude` or `codex` CLI, no API key. How the pieces fit:
 [How it works](https://zacharyyamaoka.github.io/datasheet-extractor/explanation/system/).
 
-📖 **[Docs](https://zacharyyamaoka.github.io/datasheet-extractor/)** · [Gallery](https://zacharyyamaoka.github.io/datasheet-extractor/gallery/) · [Contract](https://zacharyyamaoka.github.io/datasheet-extractor/explanation/contract/) · [Decisions](https://zacharyyamaoka.github.io/datasheet-extractor/peps/)
+📖 **[Docs](https://zacharyyamaoka.github.io/datasheet-extractor/)** · [Gallery](https://zacharyyamaoka.github.io/datasheet-extractor/gallery/) · [API](https://zacharyyamaoka.github.io/datasheet-extractor/reference/) · [Decisions](https://zacharyyamaoka.github.io/datasheet-extractor/peps/)
 <!-- --8<-- [end:overview] -->
-
-## Install
-
-<!-- --8<-- [start:install] -->
-```bash
-pip install "datasheet-extractor @ git+https://github.com/zacharyyamaoka/datasheet-extractor"
-```
-
-To read a new sheet it also needs a logged-in `claude` (or `codex`) CLI and poppler (`pdftotext`, `pdftoppm`). With a
-[Markdownify](https://github.com/zacharyyamaoka/markdownify) checkout on the machine, PDFs and page images go through
-it first, which reads tables better; without one, PDFs and web pages are read directly. Replaying a recorded reply
-(the quick start below) needs none of them. `result.highlight()` draws with the `show` extra
-(`datasheet-extractor[show]`: source-highlighter).
-<!-- --8<-- [end:install] -->
 
 ## Quick start
 
 <!-- --8<-- [start:quickstart] -->
+```bash
+pip install "datasheet-extractor @ git+https://github.com/zacharyyamaoka/datasheet-extractor"
+```
+
+It needs a logged-in `claude` (or `codex`) CLI and poppler to read a new sheet; [install details](https://zacharyyamaoka.github.io/datasheet-extractor/how-to/install/).
+
 **One call: a source in, its datasheet file out.** It converts the source when it needs to, asks the model once (the
 same call again is answered from a cache), checks every value against the source, and returns a ready-to-save
 Python file:
@@ -121,51 +115,6 @@ datasheet = Datasheet(
 From the shell: `extract datasheet datasheet.pdf` (add `--fields`, `--keep-unlisted`, `--match`, `--write DIR`).
 <!-- --8<-- [end:quickstart] -->
 
-## Scope
-
-<!-- --8<-- [start:scope] -->
-**In scope:**
-
-- Reading the values a datasheet states, for a field list or (with none) everything it prints, each checked against
-  the source by code and kept or dropped with its reasons — never silently left out.
-- Locating each kept value: the cited cell or block, then the words that print it (`raw_grounding`), written as a
-  [source_capture](https://github.com/zacharyyamaoka/source_capture) selector.
-- The Sources app: queue, review beside the source, publish per product; Copy as Spec for robotparts.
-- The evaluation of Option 1 against Option 2 (`eval/`).
-
-**Out of scope, and where to look instead:**
-
-- **Converting a source to markdown, capturing a URL.** [Markdownify](https://github.com/zacharyyamaoka/markdownify)
-  (`markdownify`, `markdownify capture`); this package calls it.
-- **Drawing a value on its source.** [source-highlighter](https://github.com/zacharyyamaoka/source-highlighter),
-  vendored into the Sources app.
-- **The `Source` type and the selectors.** [source_capture](https://github.com/zacharyyamaoka/source_capture).
-- **What a part is, and its file.** [robotparts](https://robotparts.dev) owns the part files; the app hands over
-  text to paste, never writes one.
-<!-- --8<-- [end:scope] -->
-
-## Docs
-
-<!-- --8<-- [start:docs-map] -->
-| | |
-|---|---|
-| [Tutorial](https://zacharyyamaoka.github.io/datasheet-extractor/tutorial/) | learn it by doing, simple → complex (the gallery, in order) |
-| [How-to](https://zacharyyamaoka.github.io/datasheet-extractor/how-to/) | recipes for one goal each: extract a datasheet, run the Sources app, copy as spec, write a field list, run the bridge demo, run the evaluation, use the agent skill |
-| [Reference](https://zacharyyamaoka.github.io/datasheet-extractor/reference/) | the API, generated from the code, and the CLI |
-| [Explanation](https://zacharyyamaoka.github.io/datasheet-extractor/explanation/) | why: the [system](https://zacharyyamaoka.github.io/datasheet-extractor/explanation/system/) (a diagram of the parts), the [domain model](https://zacharyyamaoka.github.io/datasheet-extractor/explanation/domain-model/), the [contract](https://zacharyyamaoka.github.io/datasheet-extractor/explanation/contract/), Option 1 vs Option 2, where a value is printed, the release gate, the repo's folders, the [decisions](https://zacharyyamaoka.github.io/datasheet-extractor/peps/) |
-<!-- --8<-- [end:docs-map] -->
-
-## Decisions
-
-One record per real decision, in [`docs/peps/`](docs/peps/) (newest first; all of them on the
-[docs site](https://zacharyyamaoka.github.io/datasheet-extractor/peps/)).
-
-<!-- package-graph:decisions — generated from docs/peps frontmatter by tools/package_graph.py -->
-- [0005 · A part's sources are regenerated by extract part-sources; hand values it cannot read move to <name>_manual.py, never dropped](docs/peps/0005-a-part-s-sources-are-regenerated-by-extract.md) — accepted, 2026-12-11
-- [0004 · Field lists are typed Python; the call converts and caches; the result draws itself](docs/peps/0004-fields-are-python-the-call-converts-and-caches.md) — accepted, 2026-12-10
-- [0003 · The field list is optional context, and how tightly a value must sit by its label is a knob](docs/peps/0003-optional-fields-and-match.md) — accepted, 2026-12-10
-<!-- /package-graph:decisions -->
-
 ## Built on
 
 <!-- --8<-- [start:built-on] -->
@@ -190,7 +139,7 @@ One record per real decision, in [`docs/peps/`](docs/peps/) (newest first; all o
 
 <!-- --8<-- [start:used-by] -->
 <!-- package-graph:used-by — generated from the other packages' built_on by tools/package_graph.py; never hand-edit -->
-_No package under the scanned roots lists this one in its `built_on` yet._
+_No package under the scanned roots depends on this one yet._
 <!-- /package-graph:used-by -->
 
 Not yet on the package standard (no `package.toml`), so listed by hand until they are:
@@ -199,7 +148,5 @@ Not yet on the package standard (no `package.toml`), so listed by hand until the
 |---|---|
 | [robotparts.dev](https://robotparts.dev) | filling a part's specs from its maker's datasheet (Copy as Spec into `user/parts/<id>/sources/`); its products feed the Sources app |
 <!-- --8<-- [end:used-by] -->
-
-## License
 
 MIT

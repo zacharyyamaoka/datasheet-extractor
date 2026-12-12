@@ -9,6 +9,7 @@ under — in any language or spelling ("peak torque", "Max. torque", "峰值扭�
 
 from pathlib import Path
 
+from PIL import Image
 from source_capture import Source
 
 from datasheet_extractor import show
@@ -29,3 +30,8 @@ for text in ("额定功率 Rated Power: 350W", "OUTPUT-POWER 350 W", "Power 350 
 # The actuator list's labels, found on a real sheet: every place one is printed, boxed by source-highlighter.
 CASE = Path("../tests/fixtures/bundles/12-full-datasheet-pdf")      # run from examples/, as the gallery does
 labels = show.labels(Source.from_file(CASE / "source.pdf"), ACTUATOR, CASE, "box")
+
+# %%
+# The picture above as a PIL image (the PNG the gallery shows, cropped to its marks): its size in pixels.
+page: Image.Image = show.image(labels)
+print(page.size)

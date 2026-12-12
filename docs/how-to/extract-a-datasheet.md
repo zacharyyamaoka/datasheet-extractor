@@ -1,5 +1,12 @@
 # Extract a datasheet
 
+```mermaid
+flowchart LR
+  src(["PDF · PNG · saved HTML"]) --> run["extract &lt;source&gt;<br/>--fields · --option 1|2 · --part-model"]
+  fl(["field list"]) --> run
+  run --> out[("DIR/values.json<br/>kept, or dropped with reasons")]
+```
+
 One source, one option, one model call, through the logged-in CLI (no API keys):
 
 ```bash
@@ -21,7 +28,7 @@ uv run extract <source> --fields fields/actuator.json --option 1|2 [--model clau
 
 ## What you get
 
-![A datasheet page with every kept value boxed where it is printed, beside the extracted values](../assets/hero.png)
+![A datasheet page with every kept value boxed where it is printed, beside the extracted values](../assets/kept-values.png)
 
 The KM45-10 fixture's recorded reply, checked by today's code: seven values kept, each boxed on its words; the
 voltage range dropped because its line names no voltage field. One kept row of its values.json:

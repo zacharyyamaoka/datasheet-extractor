@@ -70,6 +70,18 @@ def scrape(block, script) -> str:
     return figure_md_or_html(paths, script) if paths else ""
 
 
+def image(highlighted):
+    """`highlighted` as the PIL Image the gallery shows: drawn by `draw`, cropped to its marks."""
+    import tempfile
+
+    from PIL import Image
+
+    with tempfile.TemporaryDirectory() as folder:
+        path = draw(highlighted, pathlib.Path(folder) / "picture.png")
+        with Image.open(path) as drawn:
+            return drawn.copy()
+
+
 def draw(highlighted, path: pathlib.Path) -> pathlib.Path:
     """`highlighted` saved as one PNG at `path`, cropped to its marks (plus MARGIN) at about a card's shape, so a
     value's box is big enough to see; the whole page when nothing was marked."""

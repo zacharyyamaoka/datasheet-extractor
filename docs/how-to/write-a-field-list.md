@@ -4,6 +4,13 @@ A field list is what to read: a tuple of `Field`s in a Python module you import.
 robot parts; the caller supplies the list. It is optional — with none, every value the sheet prints is read under the
 sheet's own name for it ([Source in, datasheet .py out](source-in-datasheet-out.md)).
 
+```mermaid
+flowchart LR
+  py["Field(key, labels, units, kind) tuples<br/>in a Python module"] --> call["extract_datasheet(Source, fields)"]
+  py -->|"generated"| js["fields/&lt;category&gt;.json<br/>for tools that are not Python"]
+  js --> app["Sources app · extract --fields"]
+```
+
 ```python
 from datasheet_extractor.fields import ACTUATOR, Field
 

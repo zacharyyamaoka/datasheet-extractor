@@ -5,6 +5,14 @@ checker, into a scratch Sources home, out through Copy as Spec's own code path (
 printed, saved beside its raw file and loaded with robot_models; then every `where` box is drawn on its page render
 and checked against the PDF's own text layer (or, for an image, its twin PDF; for a scanned sheet, the page's ink).
 
+```mermaid
+flowchart LR
+  rec["recorded Option 1 reply"] --> chk["today's checker"] --> home["scratch Sources home"] --> spec["Copy as Spec (App.as_spec)"]
+  spec --> file(["source file, saved beside its raw file"])
+  file --> load["loaded with robot_models"]
+  file --> draw["every where drawn on its page<br/>and checked against the text layer"]
+```
+
 ```bash
 uv run python scripts/bridge_demo.py --out DIR [--shots DIR]
 ```

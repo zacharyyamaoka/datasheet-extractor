@@ -1,5 +1,18 @@
 # Release gate
 
+What holds each promise of the API, and which of it runs with no model.
+
+```mermaid
+flowchart LR
+  call["extract_datasheet(Source, fields)"] --> api["API gate<br/>file shape, same bytes, never overwrites"]
+  call --> syn["Synthetic hidden truth<br/>oracle model in, lying model out"]
+  call --> gold["Golden, human-verified<br/>five robotparts files regenerated"]
+  api --> ok(["pytest -q: no model, no network"])
+  syn --> ok
+  gold --> ok
+  call -.->|"by hand"| live["Live scorecard<br/>real model, today"]
+```
+
 ## Source in, datasheet .py out: four gates
 
 `extract_datasheet(Source, fields)` ([PEP 0002](../peps/0002-source-in-datasheet-out.md)) is held by four gates. The

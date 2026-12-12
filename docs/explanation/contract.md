@@ -10,6 +10,19 @@ together, added to the queue … once source per tab … source rendered in the 
 right … copy a prompt that you can paste into any AI agent … from a single source you can create multiple
 'datasheets'."
 
+```mermaid
+flowchart LR
+  add(["files and URLs"]) --> added --> captured --> converted --> extracted --> published
+  captured -->|"link only"| stop(["stops here with a note"])
+  added -.-> failed
+  captured -.-> failed
+  converted -.-> failed
+  extracted -.-> failed
+  extracted --> review["review.json: edit · reject · add · map"]
+  review --> eff["effective record = values ⊕ review"]
+  eff --> published
+```
+
 ## 1. Command
 
 `extract serve [--port 0] [--home DIR] [--products robotparts:/home/bam/robotparts | file:DIR/products.json]`
@@ -18,7 +31,7 @@ Serves on 127.0.0.1, prints the URL, opens no window. State lives in `--home` (d
 
 ## 2. State on disk (`<home>/`)
 
-```
+```text
 batches/<batch id>/batch.json     {id, created_at, label, category, products: [product ids], sources: [source id…]}
 sources/<source id>/source.json   {id, batch, kind: "file"|"url", name, url?, capture_keep, stage, error?, sha256?,
                                    category? (default: the batch's; a batch can mix a servo and a power supply),

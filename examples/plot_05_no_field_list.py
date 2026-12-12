@@ -14,9 +14,10 @@ and with the actuator list (`reply.json`).
 
 from pathlib import Path
 
+from PIL import Image
 from source_capture import Source
 
-from datasheet_extractor import extract_datasheet
+from datasheet_extractor import extract_datasheet, show
 from datasheet_extractor.fields import ACTUATOR
 
 CASE = Path("../tests/fixtures/bundles/12-full-datasheet-pdf")
@@ -36,3 +37,8 @@ for match in ("label", "loose", "value_only"):
 # %%
 # Everything the sheet prints, each value boxed where it is printed.
 picture = everything.highlight("box")
+
+# %%
+# The picture above as a PIL image (the PNG the gallery shows, cropped to its marks): its size in pixels.
+page: Image.Image = show.image(picture)
+print(page.size)

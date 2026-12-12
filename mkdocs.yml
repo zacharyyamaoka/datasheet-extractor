@@ -22,6 +22,7 @@ nav:
   - How-to:
       - how-to/index.md
       - Source in, datasheet .py out: how-to/source-in-datasheet-out.md
+      - Install it: how-to/install.md
       - Extract a datasheet: how-to/extract-a-datasheet.md
       - Run the Sources app: how-to/run-the-sources-app.md
       - Copy as Spec: how-to/copy-as-spec.md
@@ -34,6 +35,7 @@ nav:
       - explanation/index.md
       - System: explanation/system.md
       - Domain model: explanation/domain-model.md
+      - Scope: explanation/scope.md
       - Contract: explanation/contract.md
       - Option 1 vs Option 2: explanation/option1-vs-option2.md
       - Where a value is printed: explanation/where-a-value-is-printed.md
@@ -45,6 +47,7 @@ hooks:
   - tools/mkdocs_hooks/decisions.py
   - tools/mkdocs_hooks/domain_model.py
   - tools/mkdocs_hooks/gallery_cards.py
+  - tools/mkdocs_hooks/hero.py
 extra_css:
   - stylesheets/extra.css
 extra_javascript:

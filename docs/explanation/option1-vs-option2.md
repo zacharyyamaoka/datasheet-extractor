@@ -1,5 +1,17 @@
 # Option 1 vs Option 2
 
+```mermaid
+flowchart LR
+  subgraph one["Option 1"]
+    b["Markdownify bundle<br/>an id per block and cell"] --> m1{{"model cites an id"}} --> c1["code: id real · raw in the cell<br/>· headers carry the label"]
+  end
+  subgraph two["Option 2"]
+    r["raw source<br/>page images or page text"] --> m2{{"model quotes the page"}} --> c2["code: quote on the page<br/>· label bound to the number"]
+  end
+  c1 --> v[("values.json: kept or dropped")]
+  c2 --> v
+```
+
 Two ways to get checked values out of one model call:
 
 - **Option 1:** the source through Markdownify; the model reads the tagged markdown (`⟦id⟧` starts every block and

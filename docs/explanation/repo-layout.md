@@ -1,5 +1,18 @@
 # The repo's folders
 
+```mermaid
+flowchart TB
+  root(["datasheet-extractor"]) --> src["src/datasheet_extractor/<br/>the package and the Sources app"]
+  root --> tests["tests/<br/>+ fixtures/bundles: recorded replies"]
+  root --> examples["examples/<br/>the gallery"]
+  root --> docs["docs/"]
+  root --> eval["eval/<br/>Option 1 vs Option 2"]
+  root --> fields["fields/<br/>fields.json, generated"]
+  root --> scripts["scripts/<br/>bridge_demo.py"]
+  root --> skills["skills/<br/>agent skill"]
+  root --> tools["tools/<br/>package_graph, docs hooks, docs_media"]
+```
+
 One language, so it follows the package standard's flat shape: `src/`, `tests/`, `examples/` and `pyproject.toml`
 at the root, `docs/` for these pages. Four folders are this package's own and stay where they are:
 

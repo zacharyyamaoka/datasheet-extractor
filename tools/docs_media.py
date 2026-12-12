@@ -2,7 +2,7 @@
 
     uv run --group docs python tools/docs_media.py
 
-- hero.png — the home page's hero: a datasheet page with every value the checker kept boxed where it is printed
+- kept-values.png — a datasheet page with every value the checker kept boxed where it is printed
   (the `where` selector parsed back), beside the values themselves, the dropped ones with the checker's reason;
 - where-printed.png — a value in a paragraph: the block the model cited vs the words `locate` narrowed it to;
 - option1-vs-option2.png — the evaluation's coverage and location per option, model and format (eval/results/);
@@ -123,7 +123,7 @@ def hero() -> Path:
             right.text(0.30, y, f"{value}{unit}", fontsize=10.5, color=INK, family=MONO, va="top", weight="bold")
             right.text(0.50, y, selector, fontsize=9, color=CITED, family=MONO, va="top")
         y -= step
-    path = ASSETS / "hero.png"
+    path = ASSETS / "kept-values.png"
     figure.savefig(path, facecolor="white")
     plt.close(figure)
     return path

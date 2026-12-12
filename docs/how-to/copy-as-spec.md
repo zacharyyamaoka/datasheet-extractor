@@ -2,6 +2,14 @@
 
 The Sources app's review tab copies the kept rows paste-ready; from a terminal the same text is
 
+```mermaid
+flowchart LR
+  vals[("values.json + review.json")] --> eff["effective kept rows"]
+  eff --> cmd["extract as-spec &lt;source id&gt;"]
+  cmd -->|"default: print"| text(["a robotparts source file:<br/>src = Source(...)<br/>datasheet = Datasheet(...)"])
+  cmd -->|"--write, own part"| part[("user/parts/&lt;id&gt;/sources/<br/>.py + raw file")]
+```
+
 ```bash
 uv run extract as-spec <source id> [--home DIR] [--product ID] [--spec]
 uv run extract as-spec <source id> --products robotparts:<repo> --product <id> --write
