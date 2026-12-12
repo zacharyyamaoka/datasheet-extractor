@@ -48,6 +48,7 @@ hooks:
   - tools/mkdocs_hooks/domain_model.py
   - tools/mkdocs_hooks/gallery_cards.py
   - tools/mkdocs_hooks/hero.py
+  - tools/mkdocs_hooks/docs_browser.py   # this package's own: gallery 04 draws a web page with a headless browser
 extra_css:
   - stylesheets/extra.css
 extra_javascript:
