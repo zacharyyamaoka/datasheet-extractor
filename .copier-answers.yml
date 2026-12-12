@@ -1,5 +1,5 @@
 # Changes here will be overwritten by Copier; NEVER EDIT MANUALLY
-_commit: 59e648f
+_commit: e08e255
 _src_path: gh:zacharyyamaoka/package_template
 author: Zach Yamaoka
 kind: library
@@ -7,7 +7,8 @@ languages:
 - python
 module: datasheet_extractor
 name: datasheet-extractor
-one_line: A source in, checked values out — each pointing at the words in the source that print it.
+one_line: A source in, checked values out — each pointing at the words in the source
+    that print it.
 owner: zacharyyamaoka
 repo: datasheet-extractor
 summary: ''
